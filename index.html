@@ -78,7 +78,6 @@ main{max-width:640px;margin:0 auto;display:grid;gap:14px}
 #loginGate p{margin:0;color:var(--mut);font-size:13.5px}
 .login-acoes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center}
 #btnGoogleLogin{display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:11px 18px;border-radius:999px}
-#btnDemoModo{padding:11px 16px;border-radius:999px;background:color-mix(in srgb,var(--acc2) 12%,var(--card));color:var(--acc);border-color:color-mix(in srgb,var(--acc2) 35%,var(--line))}
 #loginErro{color:var(--bad);margin:0;font-size:13px}
 #loginAviso{color:var(--ok);margin:0;font-size:13px}
 #loginErro:empty,#loginAviso:empty{display:none}
@@ -907,19 +906,20 @@ button.lst-item{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto
 #lista.cheia .ped-obs-bar{justify-content:center}
 #lista.cheia .ped-painel{flex:1 0 auto;align-content:start;justify-content:flex-start}
 #lista.cheia .ped-footer-bar{position:sticky;bottom:0;background:#222027;padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
+/* sem login, só a tela de entrada aparece */
+body.deslogado main>:not(#loginGate){display:none!important}
 </style>
 </head>
-<body>
+<body class="deslogado">
 <main>
-<section id="loginGate" hidden aria-label="Entrar na conta">
+<section id="loginGate" aria-label="Entrar na conta">
   <h2>Entrar na conta</h2>
-  <p>Faça login para sincronizar na nuvem ou use o modo demonstração sem precisar de conta.</p>
+  <p>Entre com o Google ou com e-mail e senha.</p>
   <div class="login-acoes">
     <button type="button" class="pri" id="btnGoogleLogin">
       <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="#fff" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
       <span>Entrar com Google</span>
     </button>
-    <button type="button" id="btnDemoModo">Usar Demonstração</button>
   </div>
   <form id="fLogin" novalidate>
     <label>E-mail<input id="loginEmail" type="email" autocomplete="email" placeholder="seu@email.com"></label>
@@ -1194,6 +1194,8 @@ button.lst-item{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto
       </div>
       <div class="recibo-acoes-prim">
         <button type="button" class="pri" id="baixar">Compartilhar</button>
+        <button type="button" id="outroContato" hidden>Enviar imagem para outro contato</button>
+        <small class="mut" id="zapDica" hidden></small>
       </div>
       <small id="rmsg" role="status"></small>
     </section>
@@ -1208,8 +1210,8 @@ button.lst-item{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto
 </div>
 
 <div class="conta-box" id="contaBox">
-  <div class="conta-info"><b id="contaNome">Demonstração</b><span id="contaEmail">Dados locais prontos para uso</span></div>
-  <button type="button" class="mini" id="btnGoogleSair">Entrar / Nuvem</button>
+  <div class="conta-info"><b id="contaNome">Minha conta</b><span id="contaEmail"></span></div>
+  <button type="button" class="mini" id="btnGoogleSair">Sair</button>
 </div>
 </main>
 
@@ -1407,7 +1409,7 @@ const siglaCor=nome=>{
 };
 
 /* Estado global */
-let todas=false,lotes=[],editando=null,col=null,apagando=null,demoAtivo=true;
+let todas=false,lotes=[],editando=null,col=null,apagando=null,demoAtivo=false;
 let clientes=[],cliCol=null,editandoCli=null,modelos=[],apagCli=null;
 let cliSelecionadoNome=null,cliDetalheTab='itens';
 let maqs=[],maqDoc=null,regCol=null,regs=[],apagReg=null;
@@ -2443,12 +2445,31 @@ function renderCliDetalhe(){
 }
 
 /* Recibo PNG no Canvas (com suporte a múltiplos modelos na mesma ordem) */
+// Telefone do cliente no formato do WhatsApp (55 + DDD + número)
+function foneZap(l){
+ const c=clientes.find(c=>norm(c.nome)===norm(l?.cliente||''));
+ let n=String(c?.tel||'').replace(/\D/g,'').replace(/^0+/,'');
+ if(n.length===10||n.length===11)n='55'+n;
+ return /^55\d{10,11}$/.test(n)?n:'';
+}
+function mensagemZap(l){
+ const falta=faltaDe(l);
+ return [`Olá, ${l.cliente}! Segue o recibo do seu pedido.`,`Total: ${brl(totalDe(l))}`,falta?`Valor restante: ${brl(falta)}`:'Pedido quitado.',falta&&pix.chave&&`Chave Pix: ${pix.chave}${pix.nome?' ('+pix.nome+')':''}`].filter(Boolean).join('\n');
+}
+function salvarImagem(nome){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
 function montarRecibo(){
  const l=lotes.find(x=>x.id===reciboId);if(!l)return;
  const n=pecas(l),sub=subtotalDe(l),desc=descontoDe(l),tot=totalDe(l),lista=itens(l);
  const mods=modelosDaOrdem(l).join(', ');
  const t=['*RECIBO DO PEDIDO*','',l.cliente&&`Cliente: ${l.cliente}`,`Status: ${stv(l)}`,...pagamentosDe(l).map(x=>`Pagamento: ${textoPag(x)}`),pagamentosDe(l).length&&`Valor restante: ${brl(faltaDe(l))}`,l.data&&`Data: ${l.data.split('-').reverse().join('/')}`,`Referência: ${mods}`,...lista.map(i=>`${i.modelo?i.modelo+' · ':''}${i.cor}: ${tamanhos(i.qtd)} (${soma(i.qtd)} pç × ${brl(valorItem(i,l))} = ${brl(soma(i.qtd)*valorItem(i,l))})`),`Quantidade: ${n} peças`,desc>0&&`Subtotal: ${brl(sub)}`,desc>0&&`Desconto: -${brl(desc)}`,`*Total: ${brl(tot)}*`,pix.chave&&`Pix${pix.nome?' ('+pix.nome+')':''}: ${pix.chave}`].filter(x=>typeof x==='string').join('\n');
  desenhar(l);
+ const temFone=!!foneZap(l);
+ $('outroContato').hidden=$('zapDica').hidden=!temFone;
+ $('zapDica').textContent=temFone?`Compartilhar abre o WhatsApp de ${l.cliente}.`:'';
  $('rmsg').textContent='';
 }
 function roundRectPath(g,x,y,w,h,r){
@@ -3174,102 +3195,6 @@ function sugerirClienteModelo(){
  $('dlModelos').replaceChildren(...((c?.modelos)||[]).map(m=>new Option(m.ref)));
 }
 
-/* Dados iniciais de demonstração */
-function carregarDadosDemo(){
- const d0=hoje();
- const baseTs=Date.now()-3600*1000*6;
- lotes=[
-  {
-   id:'d1',
-   cliente:'Cleison De Lima Silva',
-   modelo:'Camiseta masculina algodão (+1)',
-   obs:'Tecido no prazo',
-   data:d0,
-   vencimento:'2026-12-28',
-   valor:10.25,
-   desconto:8736,
-   custo:10073.12,
-   etapa:'Costura',
-   status:'Aguardando Pagamento',
-   criado:baseTs,
-   criadoPor:'Djanilson Aguiar',
-   editadoEm:baseTs+3600*1000*4,
-   historico:[
-    {tipo:'status',titulo:'Confirmado',em:baseTs+3600*1000*2,por:'Djanilson Aguiar'},
-    {tipo:'status',titulo:'Aguardando Pagamento',em:baseTs+3600*1000*2+1000,por:'Djanilson Aguiar'},
-    {tipo:'editado',titulo:'Pedido editado',em:baseTs+3600*1000*4,por:'Djanilson Aguiar'}
-   ],
-   itens:[
-    {modelo:'Camiseta masculina algodão',cor:'Roxo',valor:10.25,qtd:{M:420,G:510,GG:326}},
-    {modelo:'Regata Dry Fit',cor:'Preto',valor:14.50,qtd:{P:50,M:80,G:70}}
-   ]
-  },
-  {
-   id:'d2',
-   cliente:'Loja da Maria',
-   modelo:'Camiseta 102',
-   obs:'Entrega parcial combinada',
-   data:d0,
-   valor:28.5,
-   desconto:0,
-   custo:950,
-   etapa:'Costura',
-   status:'Pendente',
-   criado:Date.now()-3000,
-   criadoPor:'Djanilson Aguiar',
-   itens:[
-    {modelo:'Camiseta 102',cor:'Azul marinho',valor:28.5,qtd:{M:12,G:18,GG:10}},
-    {modelo:'Camiseta 102',cor:'Branco',valor:28.5,qtd:{P:8,M:14}}
-   ]
-  },
-  {
-   id:'d3',
-   cliente:'Moda do Agreste',
-   modelo:'Polo 204',
-   obs:'',
-   data:d0,
-   valor:42,
-   desconto:0,
-   custo:600,
-   etapa:'Pronto',
-   status:'Pago',
-   criado:Date.now()-4000,
-   criadoPor:'Djanilson Aguiar',
-   pagamentos:[{forma:'Pix',valor:1050,em:Date.now()-1800000,por:'Djanilson Aguiar'}],
-   itens:[{modelo:'Polo 204',cor:'Verde bandeira',valor:42,qtd:{M:10,G:15}}]
-  },
- ];
- clientes=[
-  {id:'c1',nome:'Cleison De Lima Silva',tel:'(81) 99777-3344',tamanhos:['P','M','G','GG'],modelos:[{ref:'Camiseta masculina algodão',preco:10.25},{ref:'Regata Dry Fit',preco:14.5}]},
-  {id:'c2',nome:'Loja da Maria',tel:'(81) 99999-1111',tamanhos:['P','M','G','GG'],modelos:[{ref:'Camiseta 102',preco:28.5},{ref:'Baby Look 305',preco:26}]},
-  {id:'c3',nome:'Moda do Agreste',tel:'(81) 98888-2222',tamanhos:['M','G','GG','XG'],modelos:[{ref:'Polo 204',preco:42}]},
- ];
- maqs=['Reta 01','Overloque 02','Galoneira 03'];
- metas={hora:25,dia:180};
- $('mtHora').value=metas.hora;$('mtDia').value=metas.dia;
- regs=[
-  {id:'r1',maquina:'Reta 01',data:d0,cor:'Azul marinho',tam:'G',hora:8,qtd:28,ref:'Camiseta 102',cliente:'Loja da Maria',criado:Date.now()-4000},
-  {id:'r2',maquina:'Overloque 02',data:d0,cor:'Verde bandeira',tam:'G',hora:8,qtd:22,ref:'Polo 204',cliente:'Moda do Agreste',criado:Date.now()-3000},
- ];
- funcionarios=[
-  {id:'f1',nome:'Carlos Silva',tel:'(81) 99100-0001',pagamento:850,descontoFalta:170},
-  {id:'f2',nome:'Ana Paula',tel:'(81) 99100-0002',pagamento:750,descontoFalta:150},
- ];
- faltas=[
-  {id:'fl1',funcionario:'Carlos Silva',data:d0,fracao:0.5,criado:Date.now()-1000},
- ];
- despesas=[
-  {id:'dp1',data:d0,descricao:'Pagamento semanal — Carlos Silva',categoria:'Funcionário',funcionario:'Carlos Silva',valor:765,criado:Date.now()-5000},
-  {id:'dp2',data:d0,descricao:'Linha e aviamentos',categoria:'Material',funcionario:'',valor:420,criado:Date.now()-4000},
- ];
- pix={nome:'Confecção Agreste',chave:'00.000.000/0001-00'};
- $('pixNome').value=pix.nome;$('pixChave').value=pix.chave;
- sugerirClienteModelo();
- sugerirClienteModeloMq();
- atualizarGradeTamMq();
- render();renderCli();renderMaq();renderFunc();renderFalta();renderDesp();renderFin();
-}
-
 /* Carregamento assíncrono opcional do Firebase */
 let unsubs=[];
 function limparListeners(){
@@ -3328,17 +3253,27 @@ async function inicializarFirebaseEmSegundoPlano(){
   if(!window.firebase.apps.length)window.firebase.initializeApp(firebaseConfig);
   const faltaConfirmar=u=>!u.emailVerified&&(u.providerData||[]).some(p=>p.providerId==='password');
   window.firebase.auth().onAuthStateChanged(user=>{
+   if($('loginAviso').textContent==='Carregando…')$('loginAviso').textContent='';
    if(user && !user.isAnonymous && !faltaConfirmar(user)){
     demoAtivo=false;
+    document.body.classList.remove('deslogado');
     $('loginGate').hidden=true;
     $('appConteudo').hidden=false;
     $('contaNome').textContent=user.displayName||'Minha conta';
     $('contaEmail').textContent=user.email||'';
     $('btnGoogleSair').textContent='Sair';
     iniciarAppDados();
+   }else{
+    limparListeners();
+    document.body.classList.add('deslogado');
+    $('appConteudo').hidden=true;
+    $('loginGate').hidden=false;
    }
   });
- }catch(e){}
+ }catch(e){
+  $('loginAviso').textContent='';
+  $('loginErro').textContent='Não foi possível conectar. Verifique a internet e reabra o app.';
+ }
 }
 
 let appIniciado=false;
@@ -3658,7 +3593,7 @@ function initApp(){
 
  /* Financeiro e Recibo */
  $('finBusca').oninput=renderFin;
- $('baixar').onclick=async()=>{
+ const compartilharImagem=async()=>{
   if(!blob)return;
   const l=lotes.find(x=>x.id===reciboId);
   const nome=norm(l?.cliente||'pedido').replace(/[^a-z0-9]+/g,'-');
@@ -3669,13 +3604,21 @@ function initApp(){
    catch(e){if(e.name==='AbortError')return}
   }
   try{
-   const url=URL.createObjectURL(blob);
-   const a=document.createElement('a');
-   a.href=url;a.download=`recibo-${nome}.png`;
-   document.body.appendChild(a);a.click();a.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),4000);
+   salvarImagem(`recibo-${nome}.png`);
    $('rmsg').textContent='Este navegador não compartilha imagens. A imagem foi salva.';
   }catch(e){$('rmsg').textContent='Não foi possível salvar. Toque e segure na imagem para salvar.'}
+ };
+ $('outroContato').onclick=compartilharImagem;
+ $('baixar').onclick=()=>{
+  const l=lotes.find(x=>x.id===reciboId),fone=foneZap(l);
+  if(!fone)return compartilharImagem();
+  if(!blob)return;
+  salvarImagem(`recibo-${norm(l.cliente).replace(/[^a-z0-9]+/g,'-')}.png`);
+  const a=document.createElement('a');
+  a.href=`https://wa.me/${fone}?text=${encodeURIComponent(mensagemZap(l))}`;
+  a.target='_blank';a.rel='noopener';
+  document.body.appendChild(a);a.click();a.remove();
+  $('rmsg').textContent='Imagem salva. Na conversa, toque no clipe e anexe o recibo.';
  };
  $('voltar').onclick=()=>tela(false);
  $('pixSalvar').onclick=async()=>{
@@ -3686,31 +3629,19 @@ function initApp(){
 
  /* Conta / Login */
  const abrirTelaLogin=()=>{
+  document.body.classList.add('deslogado');
   $('loginErro').textContent='';
   $('loginAviso').textContent='';
   $('appConteudo').hidden=true;
   $('loginGate').hidden=false;
  };
  $('btnGoogleSair').onclick=async()=>{
-  if(!demoAtivo && window.firebase?.auth){
-   try{await window.firebase.auth().signOut()}catch(e){}
-   demoAtivo=true;
-   $('contaNome').textContent='Demonstração';
-   $('contaEmail').textContent='Dados locais prontos para uso';
-   $('btnGoogleSair').textContent='Entrar / Nuvem';
-   carregarDadosDemo();
-  }
-  abrirTelaLogin();
- };
- $('btnDemoModo').onclick=()=>{
-  demoAtivo=true;
-  $('loginGate').hidden=true;
-  $('appConteudo').hidden=false;
-  if(!lotes.length)carregarDadosDemo();
+  try{await window.firebase.auth().signOut()}catch(e){}
+  location.reload();
  };
  $('btnGoogleLogin').onclick=async()=>{
   $('loginErro').textContent='';
-  if(!window.firebase?.auth){$('loginErro').textContent='Serviço de autenticação ainda carregando ou sem internet. Use o modo demonstração.';return}
+  if(!window.firebase?.auth){$('loginErro').textContent='Ainda carregando ou sem internet. Tente de novo em instantes.';return}
   $('btnGoogleLogin').disabled=true;
   try{
    const provider=new window.firebase.auth.GoogleAuthProvider();
@@ -3763,7 +3694,10 @@ function initApp(){
   $('loginAviso').textContent='Se houver uma conta com esse e-mail, você receberá um link para criar uma nova senha.';
  });
 
- carregarDadosDemo();
+ sugerirClienteModelo();sugerirClienteModeloMq();atualizarGradeTamMq();
+ render();renderCli();renderMaq();renderFunc();renderFalta();renderDesp();renderFin();
+ abrirTelaLogin();
+ $('loginAviso').textContent='Carregando…';
  inicializarFirebaseEmSegundoPlano();
 }
 
