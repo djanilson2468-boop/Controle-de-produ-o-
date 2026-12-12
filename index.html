@@ -3773,5 +3773,12 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 else initApp();
 setTimeout(()=>{if(!appIniciado)initApp()},0);
 </script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js');
+  });
+}
+</script>
 </body>
 </html>
