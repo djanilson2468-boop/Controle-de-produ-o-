@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Controle de Produção</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Sora:wght@600;700&display=swap">
 <style>
 :root{
   --warn:#a86200;
@@ -914,6 +916,93 @@ body.deslogado main>:not(#loginGate){display:none!important}
 #loginGate.verificando>:not(#carregando){display:none!important}
 #loginGate.verificando #carregando{display:grid}
 @keyframes gira{to{transform:rotate(360deg)}}
+
+/* ===== Repaginada: tema jeans e fita métrica ===== */
+:root{
+  --bg:#eef1f5;--card:#ffffff;--fg:#16243a;--mut:#55647a;--line:#d9e0ea;
+  --acc:#1f4e82;--acc2:#2a6399;--acc3:#2a6399;--accfg:#ffffff;
+  --jeans:#1c3a5e;--fita:#f2b705;--fitafg:#1d1700;
+  --radius:14px;--radius-sm:10px;
+  --shadow:0 1px 2px rgba(22,36,58,.06),0 6px 18px -14px rgba(22,36,58,.35);
+  --title:'Sora',system-ui,sans-serif;
+  --body:'Manrope',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e141d;--card:#172130;--fg:#eaf0f8;--mut:#9dabbf;--line:#2a3749;
+    --acc:#8cb8ec;--acc2:#8cb8ec;--acc3:#8cb8ec;--accfg:#0c1724;--jeans:#203f66;
+    --shadow:0 8px 20px -16px rgba(0,0,0,.7);
+  }
+}
+:root[data-theme="dark"]{--bg:#0e141d;--card:#172130;--fg:#eaf0f8;--mut:#9dabbf;--line:#2a3749;--acc:#8cb8ec;--acc2:#8cb8ec;--acc3:#8cb8ec;--accfg:#0c1724;--jeans:#203f66}
+body{background:var(--bg);font-family:var(--body)}
+h2{font-weight:600;font-size:17px;letter-spacing:-.01em}
+input,select,textarea{font-family:var(--body);border-radius:var(--radius-sm)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--fita);outline-offset:2px}
+section.box,form:not([hidden]),#listaCli details,#listaFunc details{border-radius:var(--radius);box-shadow:var(--shadow)}
+button.pri,a.btn.pri,.tamTabs button[aria-current="true"],.cad-switcher button[aria-current="true"]{background:var(--acc);color:var(--accfg);box-shadow:none}
+
+/* menu */
+nav.abas button[aria-current="true"]::before{background:var(--fita)}
+nav.abas button.aba-plus .plus-bolha{background:var(--fita);color:var(--fitafg);box-shadow:0 6px 14px -6px rgba(150,110,0,.6)}
+.acao-ico.ord,.acao-ico.cli,.acao-ico.fun,.acao-ico.dsp{background:var(--jeans);color:var(--fita)}
+
+/* totais: etiqueta costurada */
+.lst-card,.fin-liq-card{background:var(--jeans)!important;border-radius:var(--radius);outline:1.5px dashed rgba(242,183,5,.75);outline-offset:-6px}
+.lst-card{padding:16px 42px 16px 15px}
+.lst-ico{right:12px}
+.lst-card b,.fin-liq-card b{font-family:var(--title);letter-spacing:-.02em}
+.lst-card b{font-size:clamp(13px,3.9vw,18px)}
+.fin-liq-card{position:relative;overflow:hidden;padding-bottom:28px}
+.fin-liq-card::after{content:"";position:absolute;left:14px;right:14px;bottom:10px;height:9px;opacity:.7;
+  background:repeating-linear-gradient(90deg,var(--fita) 0 1.5px,transparent 1.5px 40px) bottom/100% 9px no-repeat,
+             repeating-linear-gradient(90deg,var(--fita) 0 1px,transparent 1px 8px) bottom/100% 5px no-repeat}
+button.fin-card.entradas,button.fin-card.saidas{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--ok)}
+button.fin-card.saidas{border-top-color:var(--bad)}
+.fin-card-val{font-family:var(--title);font-size:18px}
+
+/* lista de pedidos */
+.lst-dia{gap:10px}
+.lst-dia div b{font-family:var(--title);font-size:20px;color:var(--acc)}
+.lst-dia div small{font-size:11px;color:var(--mut)}
+.lst-dia i{border-bottom:2px dashed var(--line);opacity:1}
+button.lst-item{border-radius:var(--radius);box-shadow:var(--shadow);padding-top:13px;padding-bottom:13px}
+.lst-val{font-family:var(--title);font-size:16px;margin-bottom:2px}
+.lst-esq>span:not(.lst-val){display:flex;align-items:center;gap:6px}
+.lst-esq>span:not(.lst-val)>svg{width:12px;height:12px;flex:none;fill:currentColor;opacity:.55}
+.lst-esq>span:not(.lst-val){color:var(--mut)}
+.lst-esq>.lst-val+span{color:var(--fg);font-weight:600}
+.lst-dir b{font-size:12.5px}
+.lst-dir span,.lst-dir small{color:var(--mut)}
+
+/* pedido aberto */
+#lista.cheia,#lista.cheia .ped-footer-bar,.ped-tabs,.ped-painel,.ped-footer-bar{background:#121b29}
+.cheia-topo,.ped-obs-bar{background:#1c2a3f;border-color:#2b3c56}
+.cheia-topo h2{font-family:var(--title)}
+.ped-tabs{border-bottom-color:#2b3c56}
+#lista.cheia .pedido-card,#lista.cheia .pedido-card>div:not(.ped-obs-bar){background-color:#121b29}
+.ped-valor-grande{color:#fff;font-family:var(--title)}
+.ped-tabs button[aria-selected="true"]::after{background:var(--fita)}
+button.ped-more-btn,.ped-cli-card{background:#1c2a3f;border-color:#31455f}
+button.ped-more-btn:hover{background:#243550}
+button.ped-cta-btn,button.ped-cta-btn:hover{background:var(--fita);color:var(--fitafg)}
+button.ped-cta-btn.quitado{background:#243550;color:#eaf0f8;border-color:#3a5070}
+
+/* ===== Fundo preto (vale no modo claro e escuro do aparelho) ===== */
+:root,:root:not([data-theme="light"]),:root[data-theme]{
+  color-scheme:dark;
+  --bg:#000000;--card:#121214;--fg:#f4f5f7;--mut:#a2a6b0;--line:#2a2b30;
+  --acc:#8cb8ec;--acc2:#8cb8ec;--acc3:#8cb8ec;--accfg:#08111d;--jeans:#16304f;
+  --bad:#fb7185;--ok:#34d399;--warn:#fbbf24;--teal:#22d3ee;--orange:#fb923c;
+  --shadow:none;
+}
+html,body{background:#000}
+#lista.cheia,#lista.cheia .ped-footer-bar,.ped-tabs,.ped-painel,.ped-footer-bar,#lista.cheia .pedido-card,#lista.cheia .pedido-card>div:not(.ped-obs-bar){background-color:#000}
+.cheia-topo,.ped-obs-bar{background:#121214;border-color:#2a2b30}
+.ped-tabs{border-bottom-color:#2a2b30}
+button.ped-more-btn,.ped-cli-card{background:#121214;border-color:#2a2b30}
+button.ped-more-btn:hover{background:#1c1c1f}
+button.ped-cta-btn.quitado{background:#1c1c1f;border-color:#3a3b41}
 </style>
 </head>
 <body class="deslogado">
@@ -2212,6 +2301,9 @@ function excluirAberto(l){
  render();
  gravar(()=>col.doc(l.id).delete());
 }
+/* ícones Font Awesome Free (CC BY 4.0) */
+const ICO_LINHA={cliente:'<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><path fill="currentColor" d="M224 248a120 120 0 1 0 0-240 120 120 0 1 0 0 240zm-29.7 56C95.8 304 16 383.8 16 482.3 16 498.7 29.3 512 45.7 512l356.6 0c16.4 0 29.7-13.3 29.7-29.7 0-98.5-79.8-178.3-178.3-178.3l-59.4 0z"/></svg>',obs:'<svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path fill="currentColor" d="M0 352L0 128C0 75 43 32 96 32l320 0c53 0 96 43 96 96l0 224c0 53-43 96-96 96l-120 0c-5.2 0-10.2 1.7-14.4 4.8L166.4 539.2c-4.2 3.1-9.2 4.8-14.4 4.8-13.3 0-24-10.7-24-24l0-72-32 0c-53 0-96-43-96-96z"/></svg>'};
+function comIcone(svg,texto){const s=document.createElement('span');s.innerHTML=svg;s.append(texto);return s}
 function montarLista(vis){
  const validos=vis.filter(l=>stv(l)!=='Cancelado'),pend=validos.filter(l=>faltaDe(l)>0),plural=(n,p)=>`em ${n} ${p}${n===1?'':'s'}`;
  $('lstTotal').textContent=brl(validos.reduce((a,l)=>a+totalDe(l),0));$('lstTotalSub').textContent=plural(validos.length,'pedido');
@@ -2231,8 +2323,8 @@ function montarLista(vis){
   const bt=el('button',null,'lst-item');bt.type='button';
   const esq=el('span',null,'lst-esq'),val=el('span',null,'lst-val');
   val.append(badge(st),el('span',brl(falta>0&&falta<total?falta:total)));
-  esq.append(val,el('span',`${pecas(l)}x ${tituloModelos(l)}`),el('span',`👤 ${l.cliente||'Sem cliente'}`));
-  if(l.obs)esq.append(el('span',`💬 ${l.obs}`));
+  esq.append(val,el('span',`${pecas(l)}x ${tituloModelos(l)}`),comIcone(ICO_LINHA.cliente,l.cliente||'Sem cliente'));
+  if(l.obs)esq.append(comIcone(ICO_LINHA.obs,l.obs));
   const dir=el('span',null,'lst-dir');
   const hora=l.criado?new Date(l.criado).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
   dir.append(el('b',st),el('small',`${hora}  #${numeroLista(l)}`));
