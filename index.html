@@ -244,6 +244,19 @@ button.acao-item:hover{border-color:var(--acc2)}
 .acao-txt b{font-size:14px}
 .acao-txt small{font-size:11.5px;color:var(--mut)}
 
+/* Banner de mesclagem de ordens duplicadas do mesmo cliente */
+.merge-banner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:11px 14px;
+  border-radius:var(--radius-sm);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 13%,var(--card)),color-mix(in srgb,var(--acc2) 13%,var(--card)));
+  border:1px solid color-mix(in srgb,var(--acc2) 38%,var(--line));
+}
+.merge-banner small{font-size:12.5px;color:var(--fg);font-weight:600;line-height:1.35}
+
 /* Cards coloridos em Financeiro */
 .fin-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button.fin-card{
@@ -387,8 +400,21 @@ button.del{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--
 #cores,#mqCoresSug{display:flex;gap:6px;flex-wrap:wrap}
 #cores button,#mqCoresSug button{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;font-size:13px;border-radius:999px}
 #cores i,#mqCoresSug i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.25);flex:none}
+.extra-item-box{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:9px 11px;
+  border:1px solid var(--line);
+  border-radius:var(--radius-sm);
+  background:var(--bg);
+}
+.extra-item-txt{display:grid;gap:1px;min-width:0}
+.extra-item-txt b{font-size:13.5px}
+.extra-item-txt small{font-size:12px;color:var(--mut)}
 
-/* Cartão de Pedido e Visualização de Cliente no estilo moderno com abas Itens | Detalhes | Cliente */
+/* Cartão de Pedido e Visualização de Cliente com abas Itens | Detalhes | Cliente */
 #lista{display:grid;gap:14px}
 .pedido-card,#cliDetalheView{
   background:#222127;
@@ -907,17 +933,22 @@ button.mini{padding:6px 11px;font-size:12.5px}
       <label>Buscar por cliente, referência ou cor<input id="busca" type="search" placeholder="Ex.: Cleison, Camiseta…"></label>
       <label>Status<select id="fStatus"></select></label>
     </div>
+    <div id="mergeBanner" class="merge-banner" hidden>
+      <small id="mergeBannerTxt">Existem pedidos em aberto do mesmo cliente.</small>
+      <button type="button" class="pri mini" id="btnMergeDuplicados">Unificar em 1 ordem</button>
+    </div>
     <p id="aviso" class="mut"></p>
     <div id="lista"></div>
   </div>
 
+  <!-- Formulário de Ordem suportando vários modelos e cores na mesma ordem -->
   <form id="f" novalidate hidden>
     <h2 id="ftitulo">Nova ordem</h2>
-    <label>Nome do cliente<input id="cliente" placeholder="Ex.: Loja da Maria" maxlength="80" list="dlClientes" autocomplete="off"></label><datalist id="dlClientes"></datalist>
     <div class="dois">
-      <label>Referência<input id="modelo" placeholder="Ex.: Camiseta 102" maxlength="80" list="dlModelos" autocomplete="off"></label><datalist id="dlModelos"></datalist>
+      <label>Nome do cliente<input id="cliente" placeholder="Ex.: Loja da Maria" maxlength="80" list="dlClientes" autocomplete="off"></label>
       <label>Data<input id="data" type="date"></label>
     </div>
+    <datalist id="dlClientes"></datalist>
     <div class="dois">
       <label>Data de vencimento (opcional)<input id="vencimento" type="date"></label>
       <label>Observação do pedido (opcional)<input id="obsPedido" placeholder="Ex.: Tecido no prazo" maxlength="120"></label>
@@ -926,14 +957,22 @@ button.mini{padding:6px 11px;font-size:12.5px}
       <label>Desconto (R$)<input id="desconto" inputmode="decimal" placeholder="0,00"></label>
       <label>Custo total (R$)<input id="custo" inputmode="decimal" placeholder="0,00"></label>
     </div>
-    <div class="dois">
+
+    <div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:10px">
+      <small style="font-weight:700;color:var(--fg)">Modelo / Referência e Cor</small>
+      <div class="dois">
+        <label>Referência / Modelo<input id="modelo" placeholder="Ex.: Camiseta 102" maxlength="80" list="dlModelos" autocomplete="off"></label>
+        <label>Valor por peça (R$)<input id="valor" inputmode="decimal" placeholder="0,00"></label>
+      </div>
+      <datalist id="dlModelos"></datalist>
       <label>Cor<input id="cor" placeholder="Digite: az, ver, pre…" maxlength="40" autocomplete="off"></label>
-      <label>Valor por peça (R$)<input id="valor" inputmode="decimal" placeholder="0,00"></label>
+      <div id="cores" role="group" aria-label="Sugestões de cor"></div>
+      <div><small>Quantidade por tamanho</small><div id="grade" style="display:grid;gap:6px"></div></div>
+      <button type="button" id="addCor">+ Adicionar outro modelo ou cor</button>
     </div>
-    <div id="cores" role="group" aria-label="Sugestões de cor"></div>
-    <div><small>Quantidade por tamanho</small><div id="grade" style="display:grid;gap:6px"></div></div>
-    <button type="button" id="addCor">+ Adicionar outra cor</button>
-    <div id="extras" aria-label="Cores já adicionadas"></div>
+
+    <div id="extras" aria-label="Modelos e cores já adicionados"></div>
+    <small id="unificaAviso" class="mut" hidden></small>
     <div class="linha"><span id="previa" class="mut">0 peças · R$ 0,00</span>
     <span><button type="button" id="cancelar" hidden>Cancelar</button> <button class="pri" id="salvar">Salvar ordem</button></span></div>
     <p id="msg" role="alert"></p>
@@ -957,10 +996,13 @@ button.mini{padding:6px 11px;font-size:12.5px}
       <label id="mqHoraWrap">Hora<select id="mqHora"></select></label>
       <label>Cor<input id="mqCor" maxlength="40" autocomplete="off" placeholder="Digite: az, ver, pre…"></label>
       <div id="mqCoresSug" role="group" aria-label="Sugestões de cor"></div>
-      <div><small>Quantidade por tamanho</small><div id="mqGrade" style="display:grid;gap:6px"></div></div>
+      <div>
+        <div class="linha"><small>Quantidade por tamanho</small><small id="mqTamAviso" class="mut"></small></div>
+        <div id="mqGrade" style="display:grid;gap:6px"></div>
+      </div>
       <button type="button" id="mqAddCor">+ Adicionar outra cor</button>
       <div id="mqExtras" aria-label="Cores já adicionadas"></div>
-      <small class="mut">Preenchendo Cliente e Referência, cada cor e tamanho atualiza um pedido automaticamente na aba Ordens.</small>
+      <small class="mut">Preenchendo Cliente e Referência, todos os modelos e cores desse cliente são reunidos em uma única ordem na aba Ordens.</small>
       <div class="linha"><span id="mqPrevia" class="mut">0 peças</span><button type="button" class="pri" id="mqSalvar">Registrar produção</button></div>
       <p id="mqMsg" class="mut" role="status" style="margin:0"></p>
     </section>
@@ -1350,12 +1392,33 @@ let pagtoId=null,pagtoViaStatus=false,apagPag=null;
 let abaRelFin='entradas';
 const pedTabAtiva=new Map();
 
+/* Helpers de itens multi-modelo dentro de uma única ordem */
 const soma=q=>TAM.reduce((a,t)=>a+(Number(q?.[t])||0),0);
-const itens=l=>l.itens||[{cor:l.cor||'',qtd:l.qtd||{}}];
+const itens=l=>{
+ const base=l.itens||[{modelo:l.modelo||'',cor:l.cor||'',valor:Number(l.valor)||0,qtd:l.qtd||{}}];
+ return base.map(i=>({
+  modelo:String(i.modelo||l.modelo||'').trim(),
+  cor:String(i.cor||l.cor||'').trim(),
+  valor:i.valor!=null?Number(i.valor):(Number(l.valor)||0),
+  qtd:i.qtd||{}
+ }));
+};
+const valorItem=(i,l)=>i.valor!=null?Number(i.valor):(Number(l?.valor)||0);
 const pecas=l=>itens(l).reduce((a,i)=>a+soma(i.qtd),0);
-const nomesCores=l=>itens(l).map(i=>i.cor).join(', ');
+const modelosDaOrdem=l=>{
+ const lista=[...new Set(itens(l).map(i=>i.modelo).filter(Boolean))];
+ if(lista.length)return lista;
+ return l.modelo?[l.modelo]:[];
+};
+const tituloModelos=l=>{
+ const ms=modelosDaOrdem(l);
+ if(!ms.length)return 'Sem referência';
+ if(ms.length===1)return ms[0];
+ return `${ms[0]} + ${ms.length-1} modelo(s)`;
+};
+const nomesCores=l=>[...new Set(itens(l).map(i=>i.cor).filter(Boolean))].join(', ');
 const tamanhos=q=>TAM.filter(t=>q?.[t]).map(t=>`${t} ${q[t]}`).join(', ');
-const subtotalDe=l=>cent(pecas(l)*(Number(l.valor)||0));
+const subtotalDe=l=>cent(itens(l).reduce((a,i)=>a+soma(i.qtd)*valorItem(i,l),0));
 const descontoDe=l=>Math.max(0,cent(Number(l.desconto)||0));
 const custoDe=l=>Math.max(0,cent(Number(l.custo)||0));
 const totalDe=l=>Math.max(0,cent(subtotalDe(l)-descontoDe(l)));
@@ -1367,6 +1430,32 @@ const operadorAtual=()=>$('contaNome')?.textContent?.trim()||'Djanilson Aguiar';
 const textoPag=x=>`${x.forma} ${brl(Number(x.valor)||0)} em ${quando(x.em)}`;
 const pedidoPag=()=>lotes.find(x=>x.id===pagtoId);
 const despAtivas=()=>despesas.filter(d=>!d.excluida);
+
+/* Mescla uma lista de itens em outra (somando se mesmo modelo + cor) */
+function mesclarListaItens(baseItens,novosItens,modeloFallback='',valorFallback=0){
+ const res=baseItens.map(i=>({
+  modelo:String(i.modelo||modeloFallback||'').trim(),
+  cor:String(i.cor||'').trim(),
+  valor:i.valor!=null?Number(i.valor):Number(valorFallback)||0,
+  qtd:{...(i.qtd||{})}
+ }));
+ novosItens.forEach(ni=>{
+  const mod=String(ni.modelo||modeloFallback||'').trim();
+  const cor=String(ni.cor||'').trim();
+  const val=ni.valor!=null?Number(ni.valor):Number(valorFallback)||0;
+  const existente=res.find(x=>norm(x.modelo)===norm(mod)&&norm(x.cor)===norm(cor));
+  if(existente){
+   TAM.forEach(t=>{
+    const add=Number(ni.qtd?.[t])||0;
+    if(add)existente.qtd[t]=(Number(existente.qtd[t])||0)+add;
+   });
+   if(val>0)existente.valor=val;
+  }else{
+   res.push({modelo:mod,cor,valor:val,qtd:{...(ni.qtd||{})}});
+  }
+ });
+ return res;
+}
 
 /* Status & Pagamentos */
 function abrirStatusSheet(id,atual){
@@ -1416,7 +1505,7 @@ function fecharPagtoSheet(){$('pagtoSheet').hidden=true}
 function mostrarPagto(){
  const l=pedidoPag();if(!l)return;
  const total=totalDe(l),pago=somaPag(l),resta=Math.max(0,cent(total-pago));
- $('pagtoPedido').textContent=`${l.cliente||'Sem cliente'} · ${l.modelo}`;
+ $('pagtoPedido').textContent=`${l.cliente||'Sem cliente'} · ${tituloModelos(l)}`;
  $('pagtoTotal').textContent=brl(total);$('pagtoPago').textContent=brl(pago);$('pagtoResta').textContent=brl(resta);
  $('pagtoValor').value=resta?resta.toFixed(2).replace('.',','):'';
  $('pagtoMsg').textContent='';
@@ -1466,23 +1555,47 @@ function fecharPedidoAcoesSheet(){$('pedidoAcoesSheet').hidden=true}
 function abrirPedidoAcoesSheet(l){
  const numPed=l.criado?String(l.criado).slice(-4):'';
  $('pedidoAcoesTitulo').textContent=numPed?`Pedido #${numPed}`:'Opções do pedido';
- $('pedidoAcoesSub').textContent=`${l.cliente||'Sem cliente'} · ${l.modelo}`;
+ $('pedidoAcoesSub').textContent=`${l.cliente||'Sem cliente'} · ${tituloModelos(l)}`;
  const op=$('pedidoAcoesOpcoes');
+
+ const btnAddMod=el('button');btnAddMod.type='button';
+ btnAddMod.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Adicionar mais modelos / itens</span>';
+ btnAddMod.onclick=()=>{
+  fecharPedidoAcoesSheet();
+  const its=itens(l);
+  editando=l.id;
+  $('cliente').value=l.cliente||'';
+  $('data').value=l.data||hoje();
+  $('vencimento').value=l.vencimento||'';
+  $('obsPedido').value=l.obs||'';
+  $('desconto').value=l.desconto?String(l.desconto).replace('.',','):'';
+  $('custo').value=l.custo?String(l.custo).replace('.',','):'';
+  extras=its.map(x=>({...x,qtd:{...x.qtd}}));
+  limparCor();
+  sugerirClienteModelo();
+  mostrarExtras();
+  $('msg').textContent='';
+  $('ftitulo').textContent='Adicionar itens na ordem';
+  $('cancelar').hidden=false;
+  previa();
+  tela(true);
+  setTimeout(()=>$('modelo')?.focus?.(),60);
+ };
 
  const btnRec=el('button');btnRec.type='button';
  btnRec.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1Z"/><path d="M8 7h8M8 11h8M8 15h5"/></svg><span>Ver / Salvar Recibo</span>';
  btnRec.onclick=()=>{fecharPedidoAcoesSheet();abrirRecibo(l.id)};
 
  const btnEd=el('button');btnEd.type='button';
- btnEd.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Editar pedido</span>';
+ btnEd.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Editar pedido completo</span>';
  btnEd.onclick=()=>{
   fecharPedidoAcoesSheet();
-  const v=Number(l.valor)||0;
-  editando=l.id;$('cliente').value=l.cliente||'';$('data').value=l.data||'';$('vencimento').value=l.vencimento||'';$('modelo').value=l.modelo;$('obsPedido').value=l.obs||'';
+  const its=itens(l);
+  editando=l.id;$('cliente').value=l.cliente||'';$('data').value=l.data||'';$('vencimento').value=l.vencimento||'';$('obsPedido').value=l.obs||'';
   $('desconto').value=l.desconto?String(l.desconto).replace('.',','):'';
   $('custo').value=l.custo?String(l.custo).replace('.',','):'';
-  extras=itens(l).slice(0,-1);carregar(itens(l).at(-1));mostrarExtras();$('msg').textContent='';
-  $('valor').value=String(v).replace('.',',');$('ftitulo').textContent='Editar ordem';$('cancelar').hidden=false;previa();tela(true);
+  extras=its.slice(0,-1);carregar(its.at(-1));mostrarExtras();$('msg').textContent='';
+  $('ftitulo').textContent='Editar ordem';$('cancelar').hidden=false;previa();tela(true);
  };
 
  const btnDel=el('button',null,'del');btnDel.type='button';
@@ -1495,17 +1608,17 @@ function abrirPedidoAcoesSheet(l){
   gravar(()=>col.doc(l.id).delete());
  };
 
- op.replaceChildren(btnRec,btnEd,btnDel);
+ op.replaceChildren(btnAddMod,btnRec,btnEd,btnDel);
  $('pedidoAcoesSheet').hidden=false;
 }
 
 function abrirClienteAcoesSheet(c,ordensCli,pedidoAbertoPag){
  $('pedidoAcoesTitulo').textContent=c.nome;
- $('pedidoAcoesSub').textContent=`${ordensCli.length} pedido(s) · ${(c.modelos||[]).length} modelo(s)`;
+ $('pedidoAcoesSub').textContent=`${ordensCli.length} ordem(ns) · ${(c.modelos||[]).length} modelo(s)`;
  const op=$('pedidoAcoesOpcoes');
 
  const btnNova=el('button');btnNova.type='button';
- btnNova.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Nova ordem para este cliente</span>';
+ btnNova.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span>Adicionar modelos / nova ordem</span>';
  btnNova.onclick=()=>{
   fecharPedidoAcoesSheet();
   limpar();
@@ -1578,12 +1691,79 @@ function lerTamCli(){return TAM.filter(t=>Boolean($('ct'+t).checked))}
 function marcarTamCli(lista){TAM.forEach(t=>{$('ct'+t).checked=!lista||!lista.length||lista.includes(t)})}
 function desmarcarTamCli(){TAM.forEach(t=>{$('ct'+t).checked=false})}
 
-/* Formulário de Ordem */
+/* Filtro de tamanhos em Máquinas baseado no cliente selecionado */
+function tamanhosPermitidosMq(){
+ const nome=String($('mqCliente').value||'').trim();
+ if(!nome)return null;
+ const cli=clientes.find(c=>norm(c.nome)===norm(nome));
+ if(!cli||!Array.isArray(cli.tamanhos)||!cli.tamanhos.length)return null;
+ return new Set(cli.tamanhos);
+}
+function atualizarGradeTamMq(){
+ const permitidos=tamanhosPermitidosMq();
+ const container=$('mqGrade');
+ const tabs=container?.querySelector?.('.tamTabs');
+ const rows=container?Array.from(container.querySelectorAll('.grade')):[];
+ const aviso=$('mqTamAviso');
+ if(aviso)aviso.textContent=permitidos?`Tamanhos do cliente (${permitidos.size})`:'';
+
+ TAM.forEach(t=>{
+  const inp=document.getElementById('mq_q'+t);
+  const lbl=inp?.parentElement;
+  const ok=!permitidos||permitidos.has(t);
+  if(lbl)lbl.hidden=!ok;
+  if(!ok&&inp&&inp.value)inp.value='';
+ });
+
+ if(tabs&&rows.length){
+  let abaAtiva=null;
+  TODAS_CATS_TAM.forEach((cat,idx)=>{
+   const btn=tabs.children[idx];
+   const row=rows[idx];
+   if(!btn||!row)return;
+   const temAlgum=!permitidos||cat.tams.some(t=>permitidos.has(t));
+   btn.hidden=!temAlgum;
+   if(!temAlgum){
+    row.hidden=true;
+    btn.removeAttribute('aria-current');
+   }else if(btn.hasAttribute('aria-current')){
+    abaAtiva=btn;
+   }
+  });
+  if(!abaAtiva){
+   const primeiroVis=Array.from(tabs.children).find(b=>!b.hidden);
+   if(primeiroVis)primeiroVis.click();
+  }
+ }
+ mqPrevia();
+}
+
+/* Formulário de Ordem (suporta vários modelos e cores na mesma ordem) */
 let extras=[];
-const atual=()=>({cor:String($('cor').value||'').trim(),qtd:Object.fromEntries(TAM.map(t=>[t,num($('q'+t).value)]))});
+const atual=()=>({
+ modelo:String($('modelo').value||'').trim(),
+ cor:String($('cor').value||'').trim(),
+ valor:num($('valor').value),
+ qtd:Object.fromEntries(TAM.map(t=>[t,num($('q'+t).value)]))
+});
 const preenchido=i=>i.cor||TAM.some(t=>i.qtd[t]!==0);
-const valido=i=>i.cor&&Object.values(i.qtd).every(q=>Number.isInteger(q)&&q>=0)&&soma(i.qtd)>0;
-const ler=()=>({cliente:String($('cliente').value||'').trim(),data:String($('data').value||''),vencimento:String($('vencimento').value||''),modelo:String($('modelo').value||'').trim(),obs:String($('obsPedido').value||'').trim(),desconto:num($('desconto').value),custo:num($('custo').value),valor:num($('valor').value),itens:preenchido(atual())?[...extras,atual()]:[...extras]});
+const valido=i=>i.modelo&&i.cor&&(Number(i.valor)>=0)&&Object.values(i.qtd).every(q=>Number.isInteger(q)&&q>=0)&&soma(i.qtd)>0;
+const ler=()=>{
+ const its=preenchido(atual())?[...extras,atual()]:[...extras];
+ const primeiroModelo=its[0]?.modelo||String($('modelo').value||'').trim();
+ const primeiroValor=its[0]?.valor!=null?Number(its[0].valor):num($('valor').value);
+ return {
+  cliente:String($('cliente').value||'').trim(),
+  data:String($('data').value||''),
+  vencimento:String($('vencimento').value||''),
+  modelo:primeiroModelo,
+  obs:String($('obsPedido').value||'').trim(),
+  desconto:num($('desconto').value),
+  custo:num($('custo').value),
+  valor:primeiroValor,
+  itens:its
+ };
+};
 
 function sugerir(){
  const q=norm($('cor').value),nomes=new Map(Object.keys(CORES).map(n=>[norm(n),n]));
@@ -1594,19 +1774,45 @@ function sugerir(){
  if(achadas.length>8){const m=el('button',todas?'Mostrar menos':`Ver todas (${achadas.length})`);m.type='button';m.onclick=()=>{todas=!todas;sugerir()};$('cores').append(m)}
 }
 function previa(){
- sugerir();const l=ler(),n=pecas(l),sub=(n*l.valor)||0,tot=Math.max(0,sub-(l.desconto||0));$('previa').textContent=`${n||0} peças · ${brl(tot)}`}
+ sugerir();
+ const l=ler(),n=pecas(l),sub=subtotalDe(l),tot=Math.max(0,sub-(l.desconto||0));
+ $('previa').textContent=`${n||0} peças · ${brl(tot)}`;
+ const av=$('unificaAviso');
+ if(!editando&&l.cliente){
+  const existente=pedidoAbertoCliente(l.cliente);
+  if(existente){
+   av.hidden=false;
+   av.textContent=`Este cliente já possui uma ordem em aberto (${modelosDaOrdem(existente).join(', ')}). Ao salvar, os novos modelos/cores serão juntados nessa mesma ordem.`;
+  }else{
+   av.hidden=true;
+  }
+ }else{
+  av.hidden=true;
+ }
+}
 function limparCor(){$('cor').value='';TAM.forEach(t=>$('q'+t).value='')}
-function carregar(i){$('cor').value=i.cor||'';TAM.forEach(t=>$('q'+t).value=i.qtd?.[t]||'')}
+function carregar(i){
+ if(i.modelo)$('modelo').value=i.modelo;
+ if(i.valor!=null)$('valor').value=String(i.valor).replace('.',',');
+ $('cor').value=i.cor||'';
+ TAM.forEach(t=>$('q'+t).value=i.qtd?.[t]||'');
+}
 function mostrarExtras(){
  $('extras').replaceChildren(...extras.map((i,n)=>{
-  const d=el('div',null,'linha');
+  const d=el('div',null,'extra-item-box');
+  const txt=el('div',null,'extra-item-txt');
+  const qItem=soma(i.qtd),valItem=Number(i.valor)||0;
+  txt.append(
+   el('b',`${i.modelo||'Sem modelo'} · ${i.cor}`),
+   el('small',`${tamanhos(i.qtd)} (${qItem} pç × ${brl(valItem)} = ${brl(qItem*valItem)})`)
+  );
   const ed=el('button','Alterar');ed.type='button';ed.onclick=()=>{
-   if(preenchido(atual())){if(!valido(atual()))return $('msg').textContent='Complete ou apague a cor atual antes de alterar outra.';extras.push(atual())}
+   if(preenchido(atual())){if(!valido(atual()))return $('msg').textContent='Complete ou apague o item atual antes de alterar outro.';extras.push(atual())}
    extras.splice(n,1);carregar(i);mostrarExtras();previa()};
   const x=el('button','Remover','del');x.type='button';x.onclick=()=>{extras.splice(n,1);mostrarExtras();previa()};
-  const b=el('span');b.append(ed,' ',x);d.append(el('span',`${i.cor}: ${tamanhos(i.qtd)}`),b);return d}));
+  const b=el('span');b.append(ed,' ',x);d.append(txt,b);return d}));
 }
-function limpar(){extras=[];mostrarExtras();const form=$('f');if(form&&typeof form.reset==='function')form.reset();$('data').value=hoje();$('vencimento').value='';$('obsPedido').value='';$('desconto').value='';$('custo').value='';editando=null;$('ftitulo').textContent='Nova ordem';$('cancelar').hidden=true;$('msg').textContent='';previa()}
+function limpar(){extras=[];mostrarExtras();const form=$('f');if(form&&typeof form.reset==='function')form.reset();$('data').value=hoje();$('vencimento').value='';$('obsPedido').value='';$('desconto').value='';$('custo').value='';editando=null;$('ftitulo').textContent='Nova ordem';$('cancelar').hidden=true;$('msg').textContent='';$('unificaAviso').hidden=true;previa()}
 
 /* Linha do Tempo Vertical na aba Detalhes */
 function eventosTimelinePedido(l){
@@ -1701,27 +1907,113 @@ function construirTimelineDetalhes(l,resumoCustom){
  return wrap;
 }
 
+/* Detecção e mesclagem de múltiplas ordens em aberto do mesmo cliente */
+function gruposDuplicadosPorCliente(){
+ const grupos=new Map();
+ lotes.forEach(l=>{
+  if(ENCERRADOS.includes(stv(l)))return;
+  const k=norm(l.cliente||'');
+  if(!k)return;
+  const arr=grupos.get(k)||[];
+  arr.push(l);
+  grupos.set(k,arr);
+ });
+ return [...grupos.values()].filter(arr=>arr.length>1);
+}
+
+async function mesclarOrdensDuplicadas(){
+ const dups=gruposDuplicadosPorCliente();
+ if(!dups.length)return;
+ const agora=Date.now(),quem=operadorAtual();
+
+ for(const grupo of dups){
+  const ordenadas=grupo.slice().sort((a,b)=>(a.criado||0)-(b.criado||0));
+  const principal=ordenadas[0];
+  const extrasOrdens=ordenadas.slice(1);
+
+  let itsCombinados=itens(principal);
+  let descCombinado=descontoDe(principal);
+  let custoCombinado=custoDe(principal);
+  let pagsCombinados=[...pagamentosDe(principal)];
+  let histCombinado=[...(principal.historico||[])];
+  const obsList=[principal.obs,...extrasOrdens.map(x=>x.obs)].filter(Boolean);
+
+  extrasOrdens.forEach(o=>{
+   itsCombinados=mesclarListaItens(itsCombinados,itens(o),o.modelo,o.valor);
+   descCombinado=cent(descCombinado+descontoDe(o));
+   custoCombinado=cent(custoCombinado+custoDe(o));
+   pagsCombinados=[...pagsCombinados,...pagamentosDe(o)];
+   if(Array.isArray(o.historico))histCombinado=[...histCombinado,...o.historico];
+  });
+
+  const modelosUnicos=[...new Set(itsCombinados.map(i=>i.modelo).filter(Boolean))];
+  const modeloPrincipal=modelosUnicos.length>1?`${modelosUnicos[0]} (+${modelosUnicos.length-1})`:(modelosUnicos[0]||principal.modelo);
+  histCombinado.push({tipo:'editado',titulo:`${grupo.length} pedidos unificados em 1 ordem`,em:agora,por:quem});
+
+  const atualizado={
+   modelo:modeloPrincipal,
+   itens:itsCombinados,
+   desconto:descCombinado,
+   custo:custoCombinado,
+   pagamentos:pagsCombinados.length?pagsCombinados:null,
+   pagamento:null,
+   obs:[...new Set(obsList)].join(' · '),
+   editadoEm:agora,
+   editadoPor:quem,
+   historico:histCombinado
+  };
+
+  if(demoAtivo||!col){
+   const idsRemover=new Set(extrasOrdens.map(o=>o.id));
+   lotes=lotes.filter(x=>!idsRemover.has(x.id)).map(x=>x.id===principal.id?{...x,...atualizado}:x);
+  }else{
+   try{
+    const batch=col.firestore.batch();
+    batch.update(col.doc(principal.id),atualizado);
+    extrasOrdens.forEach(o=>batch.delete(col.doc(o.id)));
+    await batch.commit();
+   }catch(e){}
+  }
+ }
+ render();
+}
+
 /* Renderização da tela de Ordens */
 function render(){
  if(!$('telaFin').hidden)renderFin();
  if(cliSelecionadoNome)renderCliDetalhe();
  sugerir();
+
+ const dups=gruposDuplicadosPorCliente();
+ const banner=$('mergeBanner');
+ if(dups.length){
+  const totalPedidosDups=dups.reduce((a,g)=>a+g.length,0);
+  $('mergeBannerTxt').textContent=`${dups.length} cliente(s) com ${totalPedidosDups} pedidos em aberto separados.`;
+  banner.hidden=false;
+ }else{
+  banner.hidden=true;
+ }
+
  const q=String($('busca').value||'').toLowerCase();
  const fs=String($('fStatus').value||'');
- const vis=lotes.filter(l=>(!fs||stv(l)===fs)&&`${l.cliente||''} ${l.modelo} ${l.obs||''} ${nomesCores(l)}`.toLowerCase().includes(q)).sort((a,b)=>(b.criado||0)-(a.criado||0));
+ const vis=lotes.filter(l=>{
+  const todosModelos=modelosDaOrdem(l).join(' ');
+  return (!fs||stv(l)===fs)&&`${l.cliente||''} ${l.modelo||''} ${todosModelos} ${l.obs||''} ${nomesCores(l)}`.toLowerCase().includes(q);
+ }).sort((a,b)=>(b.criado||0)-(a.criado||0));
  $('aviso').textContent=!lotes.length?'Nenhuma ordem ainda. Toque no botão + para criar a primeira.':!vis.length?'Nenhuma ordem encontrada nessa busca.':'';
 
  $('lista').replaceChildren(...vis.map((l,idx)=>{
-  const n=pecas(l),v=Number(l.valor)||0,total=totalDe(l),falta=faltaDe(l),pago=recebidoDe(l);
+  const n=pecas(l),total=totalDe(l),falta=faltaDe(l),pago=recebidoDe(l);
   const stNome=stv(l),cancelado=stNome==='Cancelado';
   const numPed=l.criado?String(l.criado).slice(-4):String(vis.length-idx);
   const dataFmt=l.criado?dataHoraSec(l.criado):(l.data?l.data.split('-').reverse().join('/'):'Sem data');
+  const listaModelos=modelosDaOrdem(l);
 
   const card=el('article',null,'pedido-card');
 
   const topo=el('div',null,'ped-topo');
   const headRow=el('div',null,'ped-head-row');
-  headRow.append(el('span',`Pedido #${numPed}`,'ped-titulo-id'),el('span',`#${numPed}`,'ped-num-badge'));
+  headRow.append(el('span',`Pedido #${numPed}`,'ped-titulo-id'),el('span',listaModelos.length>1?`${listaModelos.length} modelos · #${numPed}`:`#${numPed}`,'ped-num-badge'));
 
   const mainGrid=el('div',null,'ped-main-grid');
   const valCol=el('div',null,'ped-valor-col');
@@ -1744,7 +2036,7 @@ function render(){
   if(l.cliente)cliRow.onclick=()=>abrirClienteDetalhe(l.cliente,'itens');
   metaCol.append(cliRow);
   if(l.vencimento)metaCol.append(el('div',`Data de Vencimento: ${l.vencimento.split('-').reverse().join('/')}`,'ped-submeta'));
-  metaCol.append(el('div',`Ref.: ${l.modelo||'—'}`,'ped-submeta'));
+  metaCol.append(el('div',`Ref.: ${listaModelos.join(', ')||'—'}`,'ped-submeta'));
 
   mainGrid.append(valCol,metaCol);
   topo.append(headRow,mainGrid);
@@ -1768,7 +2060,7 @@ function render(){
 
    if(aba==='itens'){
     itens(l).forEach(i=>{
-     const qItem=soma(i.qtd),subItem=qItem*v;
+     const qItem=soma(i.qtd),valUnit=valorItem(i,l),subItem=qItem*valUnit;
      const hex=hexDaCor(i.cor);
      const row=el('div',null,'ped-item-row');
 
@@ -1778,8 +2070,8 @@ function render(){
 
      const info=el('div',null,'ped-item-info');
      info.append(
-      el('div',`${l.modelo} · ${i.cor}`,'ped-item-titulo'),
-      el('div',`${qItem}x ${brl(v)}`,'ped-item-calc'),
+      el('div',`${i.modelo||l.modelo} · ${i.cor}`,'ped-item-titulo'),
+      el('div',`${qItem}x ${brl(valUnit)}`,'ped-item-calc'),
       el('div',tamanhos(i.qtd)||'Sem grade definida','ped-item-tams')
      );
 
@@ -1957,9 +2249,8 @@ function renderCliDetalhe(){
     painel.append(el('small','Nenhuma ordem registrada para este cliente ainda.','ped-submeta'));
    }else{
     ordensAtivas.forEach(l=>{
-     const v=Number(l.valor)||0;
      itens(l).forEach(i=>{
-      const qItem=soma(i.qtd),subItem=qItem*v;
+      const qItem=soma(i.qtd),valUnit=valorItem(i,l),subItem=qItem*valUnit;
       const hex=hexDaCor(i.cor);
       const row=el('div',null,'ped-item-row');
 
@@ -1969,8 +2260,8 @@ function renderCliDetalhe(){
 
       const info=el('div',null,'ped-item-info');
       info.append(
-       el('div',`${l.modelo} · ${i.cor}`,'ped-item-titulo'),
-       el('div',`${qItem}x ${brl(v)}`,'ped-item-calc'),
+       el('div',`${i.modelo||l.modelo} · ${i.cor}`,'ped-item-titulo'),
+       el('div',`${qItem}x ${brl(valUnit)}`,'ped-item-calc'),
        el('div',tamanhos(i.qtd)||'Sem grade definida','ped-item-tams')
       );
 
@@ -2060,11 +2351,12 @@ function renderCliDetalhe(){
  box.append(foot);
 }
 
-/* Recibo PNG no Canvas */
+/* Recibo PNG no Canvas (com suporte a múltiplos modelos na mesma ordem) */
 function montarRecibo(){
  const l=lotes.find(x=>x.id===reciboId);if(!l)return;
- const n=pecas(l),v=Number(l.valor)||0,sub=subtotalDe(l),desc=descontoDe(l),tot=totalDe(l);
- const t=['*RECIBO DO PEDIDO*','',l.cliente&&`Cliente: ${l.cliente}`,`Status: ${stv(l)}`,...pagamentosDe(l).map(x=>`Pagamento: ${textoPag(x)}`),pagamentosDe(l).length&&`Valor restante: ${brl(faltaDe(l))}`,l.data&&`Data: ${l.data.split('-').reverse().join('/')}`,`Referência: ${l.modelo}`,...itens(l).map(i=>`${i.cor}: ${tamanhos(i.qtd)} (${soma(i.qtd)} pç = ${brl(soma(i.qtd)*v)})`),`Quantidade: ${n} peças`,`Valor por peça: ${brl(v)}`,desc>0&&`Subtotal: ${brl(sub)}`,desc>0&&`Desconto: -${brl(desc)}`,`*Total: ${brl(tot)}*`,pix.chave&&`Pix${pix.nome?' ('+pix.nome+')':''}: ${pix.chave}`].filter(x=>typeof x==='string').join('\n');
+ const n=pecas(l),sub=subtotalDe(l),desc=descontoDe(l),tot=totalDe(l),lista=itens(l);
+ const mods=modelosDaOrdem(l).join(', ');
+ const t=['*RECIBO DO PEDIDO*','',l.cliente&&`Cliente: ${l.cliente}`,`Status: ${stv(l)}`,...pagamentosDe(l).map(x=>`Pagamento: ${textoPag(x)}`),pagamentosDe(l).length&&`Valor restante: ${brl(faltaDe(l))}`,l.data&&`Data: ${l.data.split('-').reverse().join('/')}`,`Referência: ${mods}`,...lista.map(i=>`${i.modelo?i.modelo+' · ':''}${i.cor}: ${tamanhos(i.qtd)} (${soma(i.qtd)} pç × ${brl(valorItem(i,l))} = ${brl(soma(i.qtd)*valorItem(i,l))})`),`Quantidade: ${n} peças`,desc>0&&`Subtotal: ${brl(sub)}`,desc>0&&`Desconto: -${brl(desc)}`,`*Total: ${brl(tot)}*`,pix.chave&&`Pix${pix.nome?' ('+pix.nome+')':''}: ${pix.chave}`].filter(x=>typeof x==='string').join('\n');
  $('recibo').value=t;desenhar(l);
  $('zap').href='https://wa.me/?text='+encodeURIComponent(t);
  $('rmsg').textContent='';
@@ -2091,7 +2383,7 @@ function desenhar(l){
  const f=(tam,b)=>g.font=`${b?'700 ':''}${tam}px system-ui, -apple-system, sans-serif`;
  const quebrar=(txt,max)=>{const r=[];let a='';for(const ch of String(txt)){if(g.measureText(a+ch).width>max&&a){const i=a.lastIndexOf(' ');r.push(i>0?a.slice(0,i):a);a=i>0?a.slice(i+1):''}a+=ch}r.push(a);return r};
  const txt=(t,x,y,tam,cor=TX,b=false,al='left')=>{f(tam,b);g.fillStyle=cor;g.textAlign=al;g.fillText(t,x,y)};
- const v=Number(l.valor)||0,n=pecas(l),sub=subtotalDe(l),desc=descontoDe(l),tot=totalDe(l),lista=itens(l);
+ const n=pecas(l),sub=subtotalDe(l),desc=descontoDe(l),tot=totalDe(l),lista=itens(l);
  const usados=TAM.filter(k=>lista.some(i=>Number(i.qtd?.[k])));
  const numPed=l.criado?String(l.criado).slice(-6):'001';
  const stNome=stv(l);
@@ -2104,7 +2396,9 @@ function desenhar(l){
  }[stNome]||{bg:'#fef3c7',fg:'#92400e'};
 
  const cliCad=clientes.find(cl=>norm(cl.nome)===norm(l.cliente||''));
- const wCor=260,wQtd=84,wSub=206,wT=(I-wCor-wQtd-wSub)/(usados.length||1);
+ const modsUnicos=modelosDaOrdem(l);
+ const multiModelos=modsUnicos.length>1;
+ const wCor=300,wQtd=80,wSub=206,wT=(I-wCor-wQtd-wSub)/(usados.length||1);
 
  function pintar(alturaTotal){
   g.fillStyle='#edeaf8';
@@ -2171,29 +2465,32 @@ function desenhar(l){
 
   y+=infoH+18;
 
-  f(30,true);
-  const modLines=quebrar(l.modelo||'—',I-44);
-  const modH=68+modLines.length*38;
+  f(28,true);
+  const modTexto=modsUnicos.join(' · ')||l.modelo||'—';
+  const modLines=quebrar(modTexto,I-44);
+  const modH=68+modLines.length*36;
   roundRectPath(g,M,y,I,modH,18);
   g.fillStyle='#f8f7fc';g.fill();
   g.strokeStyle=LN;g.lineWidth=1.5;g.stroke();
-  txt('REFERÊNCIA / MODELO',M+22,y+36,20,MU,true);
-  modLines.forEach((ln,idx)=>txt(ln,M+22,y+74+idx*38,30,AZ,true));
+  txt(multiModelos?`MODELOS / REFERÊNCIAS (${modsUnicos.length})`:'REFERÊNCIA / MODELO',M+22,y+36,20,MU,true);
+  modLines.forEach((ln,idx)=>txt(ln,M+22,y+72+idx*36,28,AZ,true));
 
   y+=modH+28;
 
   roundRectPath(g,M,y,I,62,{tl:16,tr:16,br:0,bl:0});
   g.fillStyle=CL;g.fill();
-  txt('COR',M+20,y+40,22,AZ,true);
+  txt(multiModelos?'MODELO / COR':'COR',M+20,y+40,21,AZ,true);
   usados.forEach((k,j)=>txt(k,M+wCor+wT*(j+.5),y+40,22,AZ,true,'center'));
   txt('QTD',M+I-wSub-14,y+40,22,AZ,true,'right');
   txt('SUBTOTAL',M+I-20,y+40,22,AZ,true,'right');
   y+=62;
 
   lista.forEach((i,idx)=>{
-   f(26,false);
-   const ls=quebrar(i.cor,wCor-58);
-   const rowH=Math.max(66,30+ls.length*34);
+   const valUnit=valorItem(i,l);
+   const tituloLinha=multiModelos&&i.modelo?`${i.modelo} · ${i.cor}`:i.cor;
+   f(24,true);
+   const ls=quebrar(tituloLinha,wCor-58);
+   const rowH=Math.max(76,48+ls.length*30);
    const q=soma(i.qtd),meio=y+rowH/2+9;
 
    if(idx%2===1){
@@ -2207,10 +2504,11 @@ function desenhar(l){
    g.fillStyle=dotCor;g.fill();
    g.strokeStyle='#cbd5e1';g.lineWidth=1.5;g.stroke();
 
-   ls.forEach((t,k)=>txt(t,M+46,y+42+k*34,26,TX,true));
-   usados.forEach((k,j)=>txt(String(i.qtd?.[k]||'–'),M+wCor+wT*(j+.5),meio,26,i.qtd?.[k]?TX:MU,Boolean(i.qtd?.[k]),'center'));
-   txt(String(q),M+I-wSub-14,meio,26,TX,true,'right');
-   txt(brl(q*v),M+I-20,meio,26,TX,true,'right');
+   ls.forEach((t,k)=>txt(t,M+46,y+36+k*30,24,TX,true));
+   txt(`${brl(valUnit)} / pç`,M+46,y+36+ls.length*30,20,MU,false);
+   usados.forEach((k,j)=>txt(String(i.qtd?.[k]||'–'),M+wCor+wT*(j+.5),meio,25,i.qtd?.[k]?TX:MU,Boolean(i.qtd?.[k]),'center'));
+   txt(String(q),M+I-wSub-14,meio,25,TX,true,'right');
+   txt(brl(q*valUnit),M+I-20,meio,25,TX,true,'right');
 
    y+=rowH;
    g.fillStyle=LN;
@@ -2237,7 +2535,6 @@ function desenhar(l){
    y+=48;
   }
   txt('Quantidade total',M+8,y,27,MU);txt(`${n} peças`,W-M-8,y,27,TX,true,'right');y+=44;
-  txt('Valor unitário por peça',M+8,y,27,MU);txt(brl(v),W-M-8,y,27,TX,true,'right');y+=44;
   if(desc>0){
    txt('Subtotal',M+8,y,27,MU);txt(brl(sub),W-M-8,y,27,TX,true,'right');y+=44;
    txt('Desconto',M+8,y,27,MU);txt(`-${brl(desc)}`,W-M-8,y,27,'#047857',true,'right');y+=44;
@@ -2272,8 +2569,8 @@ function desenhar(l){
   return y+PAD+56;
  }
 
- c.width=W;c.height=4200;
- const altura=pintar(4200);
+ c.width=W;c.height=4600;
+ const altura=pintar(4600);
  c.height=altura;
  pintar(altura);
  const imgEl=$('rimg');
@@ -2309,7 +2606,7 @@ function tela(x){
   $('tabCadDesp').setAttribute('aria-current',x==='desp'?'true':'false');
  }
 
- if(x==='maq')renderMaq();
+ if(x==='maq'){atualizarGradeTamMq();renderMaq()}
  if(x==='cli'){
   if(cliSelecionadoNome)renderCliDetalhe();
   else renderCli();
@@ -2354,7 +2651,7 @@ function renderFin(){
  $('finClientes').replaceChildren(...vis.map(c=>{
   const d=el('div',null,'linha');d.style.cssText='border:1.5px dashed var(--line);border-radius:var(--radius-sm);padding:8px 10px;display:grid;gap:3px;cursor:pointer';
   const topo=el('div',null,'linha');topo.append(el('span',c.nome),el('b',brl(c.total)));
-  const sub=el('small',`${c.pedidos} pedido(s) · Pendente ${brl(c.aReceber)} · Pago ${brl(c.pago)}`,'mut');
+  const sub=el('small',`${c.pedidos} ordem(ns) · Pendente ${brl(c.aReceber)} · Pago ${brl(c.pago)}`,'mut');
   d.replaceChildren(topo,sub);
   if(c.nome&&c.nome!=='(sem cliente)')d.onclick=()=>abrirClienteDetalhe(c.nome,'detalhes');
   return d;
@@ -2399,7 +2696,7 @@ function renderRelatorioFin(){
    ordensVal.forEach(o=>{
     const row=el('div',null,'rel-row');
     const info=el('div',null,'rel-row-info');
-    info.append(el('b',`${o.cliente||'Sem cliente'} · ${o.modelo}`),el('small',`${o.data?o.data.split('-').reverse().join('/'):'Sem data'} · ${pecas(o)} pç${pagamentosDe(o).map(x=>' · '+textoPag(x)).join('')}${o.recebido&&o.falta?' · Falta '+brl(o.falta):''}`));
+    info.append(el('b',`${o.cliente||'Sem cliente'} · ${modelosDaOrdem(o).join(', ')}`),el('small',`${o.data?o.data.split('-').reverse().join('/'):'Sem data'} · ${pecas(o)} pç${pagamentosDe(o).map(x=>' · '+textoPag(x)).join('')}${o.recebido&&o.falta?' · Falta '+brl(o.falta):''}`));
     const val=el('div',null,'rel-row-val');
     val.append(el('b',brl(o.total)),el('span',o.st,'rel-tag '+(o.pago?'in':'pend')));
     row.append(info,val);
@@ -2454,9 +2751,22 @@ function renderRelatorioFin(){
 }
 
 /* Máquinas */
-const mqAtual=()=>({cor:String($('mqCor').value||'').trim(),qtd:Object.fromEntries(TAM.map(t=>[t,num($('mq_q'+t).value)]))});
-const mqPreenchido=i=>i.cor||TAM.some(t=>i.qtd[t]!==0);
-const mqValido=i=>i.cor&&Object.values(i.qtd).every(q=>Number.isInteger(q)&&q>=0)&&soma(i.qtd)>0;
+const mqAtual=()=>{
+ const perm=tamanhosPermitidosMq();
+ return {
+  cor:String($('mqCor').value||'').trim(),
+  qtd:Object.fromEntries(TAM.map(t=>[t,(!perm||perm.has(t))?num($('mq_q'+t).value):0]))
+ };
+};
+const mqPreenchido=i=>{
+ const perm=tamanhosPermitidosMq();
+ return i.cor||TAM.some(t=>(!perm||perm.has(t))&&i.qtd[t]!==0);
+};
+const mqValido=i=>{
+ const perm=tamanhosPermitidosMq();
+ const tamsCheck=perm?TAM.filter(t=>perm.has(t)):TAM;
+ return i.cor&&tamsCheck.every(t=>Number.isInteger(i.qtd[t])&&i.qtd[t]>=0)&&tamsCheck.reduce((a,t)=>a+(Number(i.qtd?.[t])||0),0)>0;
+};
 const mqItensLer=()=>mqPreenchido(mqAtual())?[...mqExtras,mqAtual()]:[...mqExtras];
 
 function sugerirCorMq(){
@@ -2480,7 +2790,11 @@ function sugerirCorMq(){
  }
 }
 function mqLimparCor(){$('mqCor').value='';TAM.forEach(t=>$('mq_q'+t).value='')}
-function mqCarregar(i){$('mqCor').value=i.cor||'';TAM.forEach(t=>$('mq_q'+t).value=i.qtd?.[t]||'')}
+function mqCarregar(i){
+ const perm=tamanhosPermitidosMq();
+ $('mqCor').value=i.cor||'';
+ TAM.forEach(t=>{$('mq_q'+t).value=(!perm||perm.has(t))?(i.qtd?.[t]||''):''});
+}
 function mostrarMqExtras(){
  $('mqExtras').replaceChildren(...mqExtras.map((i,n)=>{
   const d=el('div',null,'linha');
@@ -2559,7 +2873,7 @@ function renderCli(){
   const info=el('div',null,'cli-card-info');
   info.append(
    el('b',c.nome),
-   el('small',`${c.tel?c.tel+' · ':''}${(c.modelos||[]).length} modelo(s) · ${ords.length} pedido(s)`)
+   el('small',`${c.tel?c.tel+' · ':''}${(c.modelos||[]).length} modelo(s) · ${ords.length} ordem(ns)`)
   );
   const right=el('div',null,'cli-card-right');
   right.append(
@@ -2673,24 +2987,27 @@ function precoModelo(nomeCliente,ref){
  const m=(c?.modelos||[]).find(m=>norm(m.ref)===norm(ref));
  return m?Number(m.preco)||0:0;
 }
+
+/* Consolidação de pedidos por cliente em uma única ordem com vários modelos */
 const ENCERRADOS=['Pago','Finalizado','Cancelado'];
-const pedidoAberto=(cliente,ref)=>lotes.filter(l=>norm(l.cliente||'')===norm(cliente)&&norm(l.modelo||'')===norm(ref)&&!ENCERRADOS.includes(stv(l))).sort((a,b)=>(b.criado||0)-(a.criado||0))[0];
-function somarItem(pedido,cor,tam,qtd){
- const its=itens(pedido).map(i=>({cor:i.cor,qtd:{...i.qtd}}));
- let item=its.find(i=>norm(i.cor)===norm(cor));
- if(!item){item={cor,qtd:{}};its.push(item)}
- item.qtd[tam]=(Number(item.qtd[tam])||0)+qtd;
- return its;
+const pedidoAbertoCliente=cliente=>lotes.filter(l=>norm(l.cliente||'')===norm(cliente)&&!ENCERRADOS.includes(stv(l))).sort((a,b)=>(b.criado||0)-(a.criado||0))[0];
+
+function somarItem(pedido,ref,cor,tam,qtd,precoUnit){
+ return mesclarListaItens(itens(pedido),[{modelo:ref,cor,valor:precoUnit,qtd:{[tam]:qtd}}],pedido.modelo,pedido.valor);
 }
 function vincularPedidoDemo(cliente,ref,cor,tam,qtd){
- const existente=pedidoAberto(cliente,ref);
+ const existente=pedidoAbertoCliente(cliente);
+ const preco=precoModelo(cliente,ref);
  let id;
  if(existente){
   id=existente.id;
-  existente.itens=somarItem(existente,cor,tam,qtd);
+  const its=somarItem(existente,ref,cor,tam,qtd,preco);
+  const mods=[...new Set(its.map(i=>i.modelo).filter(Boolean))];
+  existente.itens=its;
+  existente.modelo=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||ref);
  }else{
   id='demo-l-'+Date.now()+Math.random();
-  lotes=[{id,cliente,modelo:ref,data:hoje(),valor:precoModelo(cliente,ref),itens:[{cor,qtd:{[tam]:qtd}}],etapa:'Corte',status:'Pendente',criado:Date.now(),criadoPor:operadorAtual()},...lotes];
+  lotes=[{id,cliente,modelo:ref,data:hoje(),valor:preco,itens:[{modelo:ref,cor,valor:preco,qtd:{[tam]:qtd}}],etapa:'Corte',status:'Pendente',criado:Date.now(),criadoPor:operadorAtual()},...lotes];
  }
  render();
  return id;
@@ -2699,13 +3016,17 @@ async function registrarProducao(r,cliente,ref){
  const lote=col.firestore.batch();
  let pedidoId=null,estado=null;
  if(cliente&&ref){
-  const existente=pedidoAberto(cliente,ref);
+  const existente=pedidoAbertoCliente(cliente);
+  const preco=precoModelo(cliente,ref);
   if(existente){
    pedidoId=existente.id;estado='atualizado';
-   lote.update(col.doc(pedidoId),{itens:somarItem(existente,r.cor,r.tam,r.qtd)});
+   const its=somarItem(existente,ref,r.cor,r.tam,r.qtd,preco);
+   const mods=[...new Set(its.map(i=>i.modelo).filter(Boolean))];
+   const modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||ref);
+   lote.update(col.doc(pedidoId),{modelo:modHeader,itens:its});
   }else{
    const novo=col.doc();pedidoId=novo.id;estado='criado';
-   lote.set(novo,{cliente,modelo:ref,data:hoje(),valor:precoModelo(cliente,ref),itens:[{cor:r.cor,qtd:{[r.tam]:r.qtd}}],etapa:'Corte',status:'Pendente',criado:Date.now(),criadoPor:operadorAtual()});
+   lote.set(novo,{cliente,modelo:ref,data:hoje(),valor:preco,itens:[{modelo:ref,cor:r.cor,valor:preco,qtd:{[r.tam]:r.qtd}}],etapa:'Corte',status:'Pendente',criado:Date.now(),criadoPor:operadorAtual()});
   }
  }
  lote.set(regCol.doc(),{...r,pedidoId});
@@ -2713,37 +3034,39 @@ async function registrarProducao(r,cliente,ref){
  return estado;
 }
 function estornoDe(r){
- const temPecas=l=>itens(l).some(i=>norm(i.cor)===norm(r.cor||'')&&(Number(i.qtd?.[r.tam])||0)>=r.qtd);
+ const temPecas=l=>itens(l).some(i=>(!r.ref||norm(i.modelo||l.modelo||'')===norm(r.ref))&&norm(i.cor||'')===norm(r.cor||'')&&(Number(i.qtd?.[r.tam])||0)>=r.qtd);
  let pedido=null,aviso='';
  if(r.pedidoId!==undefined){
   pedido=r.pedidoId?lotes.find(l=>l.id===r.pedidoId):null;
  }else if(r.cliente&&r.ref){
-  const c=lotes.filter(l=>norm(l.cliente||'')===norm(r.cliente)&&norm(l.modelo||'')===norm(r.ref)&&temPecas(l));
+  const c=lotes.filter(l=>norm(l.cliente||'')===norm(r.cliente)&&temPecas(l));
   if(c.length===1)pedido=c[0];
   else aviso='Registro excluído. Não foi possível saber de qual pedido descontar: confira na aba Ordens.';
  }
  if(!pedido)return{pedido:null,aviso};
- let its=itens(pedido).map(i=>({cor:i.cor,qtd:{...i.qtd}}));
- const item=its.find(i=>norm(i.cor)===norm(r.cor||'')&&Number(i.qtd[r.tam])>0);
+ let its=itens(pedido).map(i=>({...i,qtd:{...i.qtd}}));
+ const item=its.find(i=>(!r.ref||norm(i.modelo||pedido.modelo||'')===norm(r.ref))&&norm(i.cor||'')===norm(r.cor||'')&&Number(i.qtd[r.tam])>0);
  if(!item)return{pedido:null,aviso:'Registro excluído. O pedido já não tinha essas peças: confira na aba Ordens.'};
  const antes=Number(item.qtd[r.tam]),resta=Math.max(0,antes-r.qtd);
  if(resta)item.qtd[r.tam]=resta;else delete item.qtd[r.tam];
  if(its.length>1&&!soma(item.qtd))its=its.filter(i=>i!==item);
- aviso=`Registro excluído e ${antes-resta} peça(s) descontada(s) do pedido de ${pedido.cliente} (${pedido.modelo}).`;
+ const mods=[...new Set(its.map(i=>i.modelo).filter(Boolean))];
+ const modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||pedido.modelo);
+ aviso=`Registro excluído e ${antes-resta} peça(s) descontada(s) do pedido de ${pedido.cliente}.`;
  if(!its.some(i=>soma(i.qtd)))aviso+=' O pedido ficou sem peças; exclua-o na aba Ordens se não for mais usar.';
- return{pedido,itens:its,aviso};
+ return{pedido,modelo:modHeader,itens:its,aviso};
 }
 async function excluirRegistro(r){
  const e=estornoDe(r),m=$('mqMsg');
  if(demoAtivo||!regCol){
   regs=regs.filter(item=>item.id!==r.id);
-  if(e.pedido){lotes=lotes.map(x=>x.id===e.pedido.id?{...x,itens:e.itens}:x);render()}
+  if(e.pedido){lotes=lotes.map(x=>x.id===e.pedido.id?{...x,modelo:e.modelo,itens:e.itens}:x);render()}
   m.textContent=e.aviso||'Registro excluído.';renderMaq();return;
  }
  try{
   const lote=regCol.firestore.batch();
   lote.delete(regCol.doc(r.id));
-  if(e.pedido)lote.update(col.doc(e.pedido.id),{itens:e.itens});
+  if(e.pedido)lote.update(col.doc(e.pedido.id),{modelo:e.modelo,itens:e.itens});
   await lote.commit();
   m.textContent=e.aviso||'Registro excluído.';
  }catch(err){m.textContent='Não foi possível excluir. Tente de novo.'}
@@ -2768,7 +3091,7 @@ function carregarDadosDemo(){
   {
    id:'d1',
    cliente:'Cleison De Lima Silva',
-   modelo:'Camiseta masculina algodão',
+   modelo:'Camiseta masculina algodão (+1)',
    obs:'Tecido no prazo',
    data:d0,
    vencimento:'2026-12-28',
@@ -2785,7 +3108,10 @@ function carregarDadosDemo(){
     {tipo:'status',titulo:'Aguardando Pagamento',em:baseTs+3600*1000*2+1000,por:'Djanilson Aguiar'},
     {tipo:'editado',titulo:'Pedido editado',em:baseTs+3600*1000*4,por:'Djanilson Aguiar'}
    ],
-   itens:[{cor:'Roxo',qtd:{M:420,G:510,GG:326}}]
+   itens:[
+    {modelo:'Camiseta masculina algodão',cor:'Roxo',valor:10.25,qtd:{M:420,G:510,GG:326}},
+    {modelo:'Regata Dry Fit',cor:'Preto',valor:14.50,qtd:{P:50,M:80,G:70}}
+   ]
   },
   {
    id:'d2',
@@ -2800,7 +3126,10 @@ function carregarDadosDemo(){
    status:'Pendente',
    criado:Date.now()-3000,
    criadoPor:'Djanilson Aguiar',
-   itens:[{cor:'Azul marinho',qtd:{M:12,G:18,GG:10}},{cor:'Branco',qtd:{P:8,M:14}}]
+   itens:[
+    {modelo:'Camiseta 102',cor:'Azul marinho',valor:28.5,qtd:{M:12,G:18,GG:10}},
+    {modelo:'Camiseta 102',cor:'Branco',valor:28.5,qtd:{P:8,M:14}}
+   ]
   },
   {
    id:'d3',
@@ -2816,12 +3145,12 @@ function carregarDadosDemo(){
    criado:Date.now()-4000,
    criadoPor:'Djanilson Aguiar',
    pagamentos:[{forma:'Pix',valor:1050,em:Date.now()-1800000,por:'Djanilson Aguiar'}],
-   itens:[{cor:'Verde bandeira',qtd:{M:10,G:15}}]
+   itens:[{modelo:'Polo 204',cor:'Verde bandeira',valor:42,qtd:{M:10,G:15}}]
   },
  ];
  clientes=[
-  {id:'c1',nome:'Cleison De Lima Silva',tel:'(81) 99777-3344',tamanhos:['P','M','G','GG'],modelos:[{ref:'Camiseta masculina algodão',preco:10.25}]},
-  {id:'c2',nome:'Loja da Maria',tel:'(81) 99999-1111',tamanhos:['P','M','G','GG'],modelos:[{ref:'Camiseta 102',preco:28.5}]},
+  {id:'c1',nome:'Cleison De Lima Silva',tel:'(81) 99777-3344',tamanhos:['P','M','G','GG'],modelos:[{ref:'Camiseta masculina algodão',preco:10.25},{ref:'Regata Dry Fit',preco:14.5}]},
+  {id:'c2',nome:'Loja da Maria',tel:'(81) 99999-1111',tamanhos:['P','M','G','GG'],modelos:[{ref:'Camiseta 102',preco:28.5},{ref:'Baby Look 305',preco:26}]},
   {id:'c3',nome:'Moda do Agreste',tel:'(81) 98888-2222',tamanhos:['M','G','GG','XG'],modelos:[{ref:'Polo 204',preco:42}]},
  ];
  maqs=['Reta 01','Overloque 02','Galoneira 03'];
@@ -2846,6 +3175,7 @@ function carregarDadosDemo(){
  $('pixNome').value=pix.nome;$('pixChave').value=pix.chave;
  sugerirClienteModelo();
  sugerirClienteModeloMq();
+ atualizarGradeTamMq();
  render();renderCli();renderMaq();renderFunc();renderFalta();renderDesp();renderFin();
 }
 
@@ -2878,7 +3208,7 @@ function iniciarAppDados(){
  pixDoc=db.doc('config/pix');
 
  unsubs.push(
-  cliCol.onSnapshot(sn=>{clientes=sn.docs.map(d=>({...d.data(),id:d.id}));renderCli();if(cliSelecionadoNome)renderCliDetalhe();sugerirClienteModelo();sugerirClienteModeloMq()},()=>{$('cliMsg').textContent='Não foi possível carregar os clientes.'}),
+  cliCol.onSnapshot(sn=>{clientes=sn.docs.map(d=>({...d.data(),id:d.id}));renderCli();if(cliSelecionadoNome)renderCliDetalhe();sugerirClienteModelo();sugerirClienteModeloMq();atualizarGradeTamMq()},()=>{$('cliMsg').textContent='Não foi possível carregar os clientes.'}),
   metaDoc.onSnapshot(d=>{metas=d.exists?{hora:Number(d.data().hora)||0,dia:Number(d.data().dia)||0}:{hora:0,dia:0};$('mtHora').value=metas.hora||'';$('mtDia').value=metas.dia||'';renderMaq()},()=>{$('mtMsg').textContent='Não foi possível carregar as metas.'}),
   maqDoc.onSnapshot(d=>{maqs=d.exists?(d.data().lista||[]):[];renderMaq()},()=>{}),
   regCol.onSnapshot(sn=>{regs=sn.docs.map(d=>({...d.data(),id:d.id}));renderMaq()},()=>{$('mqMsg').textContent='Não foi possível carregar a produção.'}),
@@ -2972,6 +3302,8 @@ function initApp(){
  $('btnRelEntradas').onclick=()=>abrirRelatorioFin('entradas');
  $('btnRelSaidas').onclick=()=>abrirRelatorioFin('saidas');
 
+ $('btnMergeDuplicados').onclick=mesclarOrdensDuplicadas;
+
  /* Navegação */
  $('abaCli').onclick=()=>{fecharCliDetalhe();tela('cli')};
  $('tabCadCli').onclick=()=>{fecharCliDetalhe();tela('cli')};
@@ -2982,16 +3314,17 @@ function initApp(){
  $('abaCad').onclick=abrirAcaoSheet;
  $('abaFin').onclick=()=>tela('fin');
 
- /* Ordens */
+ /* Ordens (múltiplos modelos e cores na mesma ordem) */
  $('addCor').onclick=()=>{
   const i=atual();
-  if(!valido(i))return $('msg').textContent='Informe a cor e a quantidade em pelo menos um tamanho antes de adicionar outra.';
+  if(!valido(i))return $('msg').textContent='Informe a referência, a cor e a quantidade em pelo menos um tamanho antes de adicionar outro item.';
   extras.push(i);limparCor();$('msg').textContent='';mostrarExtras();previa();$('cor')?.focus?.();
  };
  $('cliente').addEventListener('input',()=>{
   sugerirClienteModelo();
   const c=clientes.find(c=>norm(c.nome)===norm(String($('cliente').value||'').trim()));
   if(c&&(c.modelos||[]).length===1&&!editando){$('modelo').value=c.modelos[0].ref;$('valor').value=String(c.modelos[0].preco).replace('.',',')}
+  previa();
  });
  $('modelo').addEventListener('input',()=>{
   const c=clientes.find(c=>norm(c.nome)===norm(String($('cliente').value||'').trim()));
@@ -3002,23 +3335,68 @@ function initApp(){
  $('cancelar').onclick=()=>{limpar();tela(false)};
  $('f').onsubmit=async e=>{
   e.preventDefault();const l=ler(),m=$('msg');
-  if(!l.cliente||!l.modelo||!l.data)return m.textContent='Informe cliente, referência e data.';
-  if(!(l.valor>=0))return m.textContent='Valor inválido. Use o formato 12,50.';
-  if(!l.itens.length||!l.itens.every(valido))return m.textContent='Em cada cor, informe o nome e quantidades inteiras em pelo menos um tamanho.';
+  if(!l.cliente||!l.data)return m.textContent='Informe o cliente e a data.';
+  if(!l.itens.length||!l.itens.every(valido))return m.textContent='Em cada item, informe referência/modelo, cor e quantidades inteiras em pelo menos um tamanho.';
   $('salvar').disabled=true;
   const agora=Date.now(),quem=operadorAtual();
+
+  /* Se não estiver editando e já houver ordem em aberto para este cliente, unifica tudo em 1 só ordem */
+  const destinoExistente=!editando?pedidoAbertoCliente(l.cliente):null;
+
   if(demoAtivo||!col){
-   const velho=lotes.find(x=>x.id===editando);
-   const hist=velho?[...(velho.historico||[]),{tipo:'editado',titulo:'Pedido editado',em:agora,por:quem}]:[];
-   const item={...l,id:editando||('demo-l-'+agora),etapa:velho?.etapa||'Corte',status:velho?.status||'Pendente',pagamento:velho?.pagamento||null,pagamentos:velho?.pagamentos||null,criado:velho?.criado||agora,criadoPor:velho?.criadoPor||quem,editadoEm:editando?agora:null,editadoPor:editando?quem:null,historico:hist};
-   if(editando)lotes=lotes.map(x=>x.id===editando?item:x);
-   else lotes=[item,...lotes];
+   if(destinoExistente){
+    const itsCombinados=mesclarListaItens(itens(destinoExistente),l.itens,l.modelo,l.valor);
+    const mods=[...new Set(itsCombinados.map(i=>i.modelo).filter(Boolean))];
+    const modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||l.modelo);
+    const hist=[...(destinoExistente.historico||[]),{tipo:'editado',titulo:'Novos modelos/itens adicionados',em:agora,por:quem}];
+    const atualizado={
+     ...destinoExistente,
+     modelo:modHeader,
+     itens:itsCombinados,
+     desconto:cent(descontoDe(destinoExistente)+(l.desconto||0)),
+     custo:cent(custoDe(destinoExistente)+(l.custo||0)),
+     obs:[destinoExistente.obs,l.obs].filter(Boolean).join(' · '),
+     vencimento:l.vencimento||destinoExistente.vencimento||'',
+     editadoEm:agora,
+     editadoPor:quem,
+     historico:hist
+    };
+    lotes=lotes.map(x=>x.id===destinoExistente.id?atualizado:x);
+   }else{
+    const velho=lotes.find(x=>x.id===editando);
+    const mods=[...new Set(l.itens.map(i=>i.modelo).filter(Boolean))];
+    const modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||l.modelo);
+    const hist=velho?[...(velho.historico||[]),{tipo:'editado',titulo:'Pedido editado',em:agora,por:quem}]:[];
+    const item={...l,modelo:modHeader,id:editando||('demo-l-'+agora),etapa:velho?.etapa||'Corte',status:velho?.status||'Pendente',pagamento:velho?.pagamento||null,pagamentos:velho?.pagamentos||null,criado:velho?.criado||agora,criadoPor:velho?.criadoPor||quem,editadoEm:editando?agora:null,editadoPor:editando?quem:null,historico:hist};
+    if(editando)lotes=lotes.map(x=>x.id===editando?item:x);
+    else lotes=[item,...lotes];
+   }
    $('salvar').disabled=false;limpar();$('busca').value='';render();tela(false);return;
   }
+
   const ok=await gravar(()=>{
+   if(destinoExistente){
+    const itsCombinados=mesclarListaItens(itens(destinoExistente),l.itens,l.modelo,l.valor);
+    const mods=[...new Set(itsCombinados.map(i=>i.modelo).filter(Boolean))];
+    const modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||l.modelo);
+    const hist=[...(destinoExistente.historico||[]),{tipo:'editado',titulo:'Novos modelos/itens adicionados',em:agora,por:quem}];
+    return col.doc(destinoExistente.id).update({
+     modelo:modHeader,
+     itens:itsCombinados,
+     desconto:cent(descontoDe(destinoExistente)+(l.desconto||0)),
+     custo:cent(custoDe(destinoExistente)+(l.custo||0)),
+     obs:[destinoExistente.obs,l.obs].filter(Boolean).join(' · '),
+     vencimento:l.vencimento||destinoExistente.vencimento||'',
+     editadoEm:agora,
+     editadoPor:quem,
+     historico:hist
+    });
+   }
    const velho=lotes.find(x=>x.id===editando);
+   const mods=[...new Set(l.itens.map(i=>i.modelo).filter(Boolean))];
+   const modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||l.modelo);
    const hist=velho?[...(velho.historico||[]),{tipo:'editado',titulo:'Pedido editado',em:agora,por:quem}]:[];
-   return (editando?col.doc(editando):col.doc()).set({...l,etapa:velho?.etapa||'Corte',status:velho?.status||'Pendente',pagamento:velho?.pagamento||null,pagamentos:velho?.pagamentos||null,criado:velho?.criado||agora,criadoPor:velho?.criadoPor||quem,editadoEm:editando?agora:null,editadoPor:editando?quem:null,historico:hist});
+   return (editando?col.doc(editando):col.doc()).set({...l,modelo:modHeader,etapa:velho?.etapa||'Corte',status:velho?.status||'Pendente',pagamento:velho?.pagamento||null,pagamentos:velho?.pagamentos||null,criado:velho?.criado||agora,criadoPor:velho?.criadoPor||quem,editadoEm:editando?agora:null,editadoPor:editando?quem:null,historico:hist});
   });
   $('salvar').disabled=false;if(ok){limpar();$('busca').value='';render();tela(false)}
  };
@@ -3034,9 +3412,11 @@ function initApp(){
  $('mqDia').onchange=renderMaq;
  $('mqCliente').addEventListener('input',()=>{
   sugerirClienteModeloMq();
+  atualizarGradeTamMq();
   const c=clientes.find(c=>norm(c.nome)===norm(String($('mqCliente').value||'').trim()));
   if(c&&(c.modelos||[]).length===1)$('mqRef').value=c.modelos[0].ref;
  });
+ $('mqCliente').addEventListener('change',atualizarGradeTamMq);
  [...document.querySelectorAll('#maqAbas button')].forEach(b=>{
   b.onclick=()=>{
    [...document.querySelectorAll('#maqAbas button')].forEach(x=>x.toggleAttribute('aria-current',x===b));
@@ -3070,10 +3450,12 @@ function initApp(){
   try{
    const cliente=String($('mqCliente').value||'').trim(),ref=String($('mqRef').value||'').trim();
    const hora=mqModo==='dia'?null:Number($('mqHora').value);
+   const perm=tamanhosPermitidosMq();
+   const tamsSalvar=perm?TAM.filter(t=>perm.has(t)):TAM;
    const novos=[];
    listaItens.forEach(item=>{
     const cor=(()=>{const v=item.cor.trim().replace(/\s+/g,' ');return Object.keys(CORES).find(x=>norm(x)===norm(v))||regs.map(r=>r.cor).find(x=>x&&norm(x)===norm(v))||v})();
-    TAM.forEach(tam=>{
+    tamsSalvar.forEach(tam=>{
      const qtd=Number(item.qtd?.[tam])||0;
      if(qtd>0)novos.push({maquina,data,cor,tam,hora,qtd,ref,cliente,criado:Date.now()});
     });
@@ -3089,7 +3471,7 @@ function initApp(){
    for(const r of novos)estados.add(await registrarProducao(r,cliente,ref));
    let extra='';
    if(cliente&&!ref)extra=' Informe a referência para atualizar o pedido deste cliente.';
-   else if(cliente&&ref)extra=estados.has('criado')?` Nova ordem criada para ${cliente}.`:` Ordem de ${cliente} atualizada.`;
+   else if(cliente&&ref)extra=estados.has('criado')?` Nova ordem criada para ${cliente}.`:` Ordem única de ${cliente} atualizada.`;
    mqExtras=[];mostrarMqExtras();mqLimparCor();mqPrevia();
    m.textContent=`Registrado: ${totalPecas} peças ${mqModo==='dia'?'no dia':'às '+$('mqHora').value+'h'}.`+extra;
   }catch(e){m.textContent='Não foi possível salvar. Verifique a internet e tente de novo.'}
@@ -3119,7 +3501,7 @@ function initApp(){
     const payload={nome,tel,modelos:[...modelos],tamanhos:lerTamCli()};
     if(editandoCli)clientes=clientes.map(c=>c.id===editandoCli?{...c,...payload}:c);
     else clientes=[{...payload,id:'demo-c-'+Date.now()},...clientes];
-    m.textContent='';limparCli();renderCli();$('cliSalvar').disabled=false;return;
+    m.textContent='';limparCli();renderCli();sugerirClienteModelo();sugerirClienteModeloMq();atualizarGradeTamMq();$('cliSalvar').disabled=false;return;
    }
    await (editandoCli?cliCol.doc(editandoCli):cliCol.doc()).set({nome,tel,modelos,tamanhos:lerTamCli()});
    m.textContent='';limparCli();
