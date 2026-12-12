@@ -914,7 +914,6 @@ body.deslogado main>:not(#loginGate){display:none!important}
 #loginGate.verificando>:not(#carregando){display:none!important}
 #loginGate.verificando #carregando{display:grid}
 @keyframes gira{to{transform:rotate(360deg)}}
-#foneBox[hidden],#zapLink[hidden]{display:none!important}
 </style>
 </head>
 <body class="deslogado">
@@ -1201,14 +1200,8 @@ body.deslogado main>:not(#loginGate){display:none!important}
         <img id="rimg" alt="Imagem do recibo">
       </div>
       <div class="recibo-acoes-prim">
-        <button type="button" class="pri" id="baixar">Compartilhar</button>
-        <button type="button" id="outroContato" hidden>Enviar recibo escrito direto ao cliente</button>
+        <button type="button" class="pri" id="baixar">Enviar imagem por WhatsApp</button>
         <small class="mut" id="zapDica" hidden></small>
-        <div id="foneBox" hidden style="display:grid;gap:8px;width:100%">
-          <label>WhatsApp do cliente (com DDD)<input id="foneRec" type="tel" inputmode="tel" maxlength="20" placeholder="(00) 00000-0000"></label>
-          <button type="button" class="pri" id="foneSalvar">Salvar e abrir WhatsApp</button>
-        </div>
-        <a class="btn" id="zapLink" target="_blank" rel="noopener" hidden>Não abriu? Toque aqui</a>
       </div>
       <small id="rmsg" role="status"></small>
     </section>
@@ -2465,26 +2458,6 @@ function foneZap(l){
  if(n.length===10||n.length===11)n='55'+n;
  return /^55\d{10,11}$/.test(n)?n:'';
 }
-function mensagemZap(l){
- const falta=faltaDe(l),desc=descontoDe(l);
- return [`Olá, ${l.cliente}! Segue o recibo do seu pedido.`,'','*RECIBO DO PEDIDO*',
-  l.data&&`Data: ${l.data.split('-').reverse().join('/')}`,
-  ...itens(l).map(i=>`${i.modelo||l.modelo||''} ${i.cor}: ${tamanhos(i.qtd)} (${soma(i.qtd)} pç × ${brl(valorItem(i,l))} = ${brl(soma(i.qtd)*valorItem(i,l))})`.trim()),
-  `Quantidade: ${pecas(l)} peças`,
-  desc>0&&`Subtotal: ${brl(subtotalDe(l))}`,desc>0&&`Desconto: -${brl(desc)}`,
-  `*Total: ${brl(totalDe(l))}*`,
-  ...pagamentosDe(l).map(x=>`Pagamento: ${textoPag(x)}`),
-  falta?`*Valor restante: ${brl(falta)}*`:'Pedido quitado.',
-  falta&&pix.chave&&`Chave Pix: ${pix.chave}${pix.nome?' ('+pix.nome+')':''}`
- ].filter(x=>typeof x==='string').join('\n');
-}
-function abrirZap(l,fone){
- const texto=encodeURIComponent(mensagemZap(l)),web=`https://wa.me/${fone}?text=${texto}`;
- const link=$('zapLink');link.href=web;link.hidden=false;
- // no celular, abre o aplicativo direto, sem página intermediária
- if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))location.href=`whatsapp://send?phone=${fone}&text=${texto}`;
- else window.open(web,'_blank','noopener');
-}
 function salvarImagem(nome){
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
@@ -2496,9 +2469,8 @@ function montarRecibo(){
  const mods=modelosDaOrdem(l).join(', ');
  desenhar(l);
  const temFone=!!foneZap(l);
- $('outroContato').hidden=false;$('foneBox').hidden=true;$('zapLink').hidden=true;$('foneRec').value='';
  $('zapDica').hidden=false;
- $('zapDica').textContent=temFone?`Compartilhar envia a imagem: escolha o WhatsApp e depois ${l.cliente} (${clientes.find(c=>norm(c.nome)===norm(l.cliente)).tel}).`:'Compartilhar envia a imagem do recibo.';
+ $('zapDica').textContent=temFone?`Na tela que abrir, escolha o WhatsApp e depois ${l.cliente} (${clientes.find(c=>norm(c.nome)===norm(l.cliente)).tel}).`:'Na tela que abrir, escolha o WhatsApp e o contato.';
  $('rmsg').textContent='';
 }
 function roundRectPath(g,x,y,w,h,r){
@@ -3639,33 +3611,49 @@ function initApp(){
   }catch(e){$('rmsg').textContent='Não foi possível salvar. Toque e segure na imagem para salvar.'}
  };
  $('baixar').onclick=compartilharImagem;
- $('outroContato').onclick=()=>{
-  const l=lotes.find(x=>x.id===reciboId);if(!l)return;
-  const fone=foneZap(l);
-  if(fone)return abrirZap(l,fone);
-  if(!norm(l.cliente)){$('rmsg').textContent='Este pedido está sem nome de cliente.';return}
-  $('foneBox').hidden=false;$('foneRec').focus();
- };
- $('foneSalvar').onclick=()=>{
-  const l=lotes.find(x=>x.id===reciboId);if(!l)return;
-  const tel=$('foneRec').value.trim();
-  let n=tel.replace(/\D/g,'').replace(/^0+/,'');
-  if(n.length===10||n.length===11)n='55'+n;
-  if(!/^55\d{10,11}$/.test(n)){$('rmsg').textContent='Confira o número: digite o DDD e o telefone.';return}
-  const c=clientes.find(c=>norm(c.nome)===norm(l.cliente));
-  // abre primeiro (dentro do toque) e salva o número em seguida
-  abrirZap(l,n);
-  const falhou=()=>{$('rmsg').textContent='O WhatsApp abriu, mas o número não foi salvo no cadastro.'};
-  if(demoAtivo||!cliCol){if(c)c.tel=tel}
-  else (c?cliCol.doc(c.id).update({tel}):cliCol.doc().set({nome:l.cliente.trim(),tel,modelos:[],tamanhos:[]})).catch(falhou);
-  $('foneBox').hidden=true;$('zapDica').textContent=`Número salvo no cadastro de ${l.cliente}.`;
- };
  $('voltar').onclick=()=>tela(false);
  $('pixSalvar').onclick=async()=>{
   const d={nome:String($('pixNome').value||'').trim(),chave:String($('pixChave').value||'').trim()};
   if(demoAtivo||!pixDoc){pix=d;montarRecibo();$('pmsg').textContent='Dados Pix salvos.';return}
   try{await pixDoc.set(d);pix=d;montarRecibo();$('pmsg').textContent='Dados Pix salvos.'}catch(e){$('pmsg').textContent='Não foi possível salvar. Tente de novo.'}
  };
+
+ /* Botão voltar do celular: fecha a tela ou janela de cima, uma por vez */
+ {
+  const visivel=id=>!$(id).hidden;
+  const camadas=()=>{
+   const c=[];
+   if(document.body.classList.contains('deslogado'))return c;
+   const recibo=visivel('telaRecibo'),lista=visivel('telaLista'),form=visivel('f');
+   if(pedAbertoId&&(lista||recibo||(form&&editando)))c.push(()=>{pedAbertoId=null;apagando=null;render()});
+   if(recibo)c.push(()=>$('voltar').click());
+   else if(form)c.push(()=>{if(editando)$('cancelar').click();else tela(false)});
+   else if(!lista)c.push(()=>$('abaLista').click());
+   if(visivel('telaCli')&&cliSelecionadoNome)c.push(()=>{fecharCliDetalhe();renderCli()});
+   if(visivel('relatorioFinSheet'))c.push(fecharRelatorioFin);
+   if(visivel('acaoSheet'))c.push(fecharAcaoSheet);
+   if(visivel('pedidoAcoesSheet'))c.push(fecharPedidoAcoesSheet);
+   if(visivel('statusSheet'))c.push(fecharStatusSheet);
+   if(visivel('pagtoSheet'))c.push(fecharPagtoSheet);
+   return c;
+  };
+  let nivel=history.state?.nivel||0,ajustando=false;
+  const sincronizar=()=>{
+   if(ajustando)return;
+   const n=camadas().length;
+   while(nivel<n)history.pushState({nivel:++nivel},'');
+   // fechou pelo botão da própria tela: descarta as entradas que sobraram
+   if(n<nivel){ajustando=true;history.go(n-nivel)}
+  };
+  addEventListener('popstate',()=>{
+   const peloApp=ajustando;ajustando=false;
+   nivel=history.state?.nivel||0;
+   if(!peloApp)for(let i=0;i<8;i++){const c=camadas();if(c.length<=nivel)break;c.pop()()}
+   sincronizar();
+  });
+  new MutationObserver(sincronizar).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']});
+  sincronizar();
+ }
 
  /* Conta / Login */
  const abrirTelaLogin=()=>{
