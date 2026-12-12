@@ -914,6 +914,7 @@ body.deslogado main>:not(#loginGate){display:none!important}
 #loginGate.verificando>:not(#carregando){display:none!important}
 #loginGate.verificando #carregando{display:grid}
 @keyframes gira{to{transform:rotate(360deg)}}
+#foneBox[hidden],#zapLink[hidden]{display:none!important}
 </style>
 </head>
 <body class="deslogado">
@@ -1201,8 +1202,13 @@ body.deslogado main>:not(#loginGate){display:none!important}
       </div>
       <div class="recibo-acoes-prim">
         <button type="button" class="pri" id="baixar">Compartilhar</button>
-        <button type="button" id="outroContato" hidden>Enviar imagem para outro contato</button>
+        <button type="button" id="outroContato" hidden>Enviar recibo escrito direto ao cliente</button>
         <small class="mut" id="zapDica" hidden></small>
+        <div id="foneBox" hidden style="display:grid;gap:8px;width:100%">
+          <label>WhatsApp do cliente (com DDD)<input id="foneRec" type="tel" inputmode="tel" maxlength="20" placeholder="(00) 00000-0000"></label>
+          <button type="button" class="pri" id="foneSalvar">Salvar e abrir WhatsApp</button>
+        </div>
+        <a class="btn" id="zapLink" target="_blank" rel="noopener" hidden>Não abriu? Toque aqui</a>
       </div>
       <small id="rmsg" role="status"></small>
     </section>
@@ -2460,8 +2466,24 @@ function foneZap(l){
  return /^55\d{10,11}$/.test(n)?n:'';
 }
 function mensagemZap(l){
- const falta=faltaDe(l);
- return [`Olá, ${l.cliente}! Segue o recibo do seu pedido.`,`Total: ${brl(totalDe(l))}`,falta?`Valor restante: ${brl(falta)}`:'Pedido quitado.',falta&&pix.chave&&`Chave Pix: ${pix.chave}${pix.nome?' ('+pix.nome+')':''}`].filter(Boolean).join('\n');
+ const falta=faltaDe(l),desc=descontoDe(l);
+ return [`Olá, ${l.cliente}! Segue o recibo do seu pedido.`,'','*RECIBO DO PEDIDO*',
+  l.data&&`Data: ${l.data.split('-').reverse().join('/')}`,
+  ...itens(l).map(i=>`${i.modelo||l.modelo||''} ${i.cor}: ${tamanhos(i.qtd)} (${soma(i.qtd)} pç × ${brl(valorItem(i,l))} = ${brl(soma(i.qtd)*valorItem(i,l))})`.trim()),
+  `Quantidade: ${pecas(l)} peças`,
+  desc>0&&`Subtotal: ${brl(subtotalDe(l))}`,desc>0&&`Desconto: -${brl(desc)}`,
+  `*Total: ${brl(totalDe(l))}*`,
+  ...pagamentosDe(l).map(x=>`Pagamento: ${textoPag(x)}`),
+  falta?`*Valor restante: ${brl(falta)}*`:'Pedido quitado.',
+  falta&&pix.chave&&`Chave Pix: ${pix.chave}${pix.nome?' ('+pix.nome+')':''}`
+ ].filter(x=>typeof x==='string').join('\n');
+}
+function abrirZap(l,fone){
+ const texto=encodeURIComponent(mensagemZap(l)),web=`https://wa.me/${fone}?text=${texto}`;
+ const link=$('zapLink');link.href=web;link.hidden=false;
+ // no celular, abre o aplicativo direto, sem página intermediária
+ if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))location.href=`whatsapp://send?phone=${fone}&text=${texto}`;
+ else window.open(web,'_blank','noopener');
 }
 function salvarImagem(nome){
  const url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -2472,11 +2494,11 @@ function montarRecibo(){
  const l=lotes.find(x=>x.id===reciboId);if(!l)return;
  const n=pecas(l),sub=subtotalDe(l),desc=descontoDe(l),tot=totalDe(l),lista=itens(l);
  const mods=modelosDaOrdem(l).join(', ');
- const t=['*RECIBO DO PEDIDO*','',l.cliente&&`Cliente: ${l.cliente}`,`Status: ${stv(l)}`,...pagamentosDe(l).map(x=>`Pagamento: ${textoPag(x)}`),pagamentosDe(l).length&&`Valor restante: ${brl(faltaDe(l))}`,l.data&&`Data: ${l.data.split('-').reverse().join('/')}`,`Referência: ${mods}`,...lista.map(i=>`${i.modelo?i.modelo+' · ':''}${i.cor}: ${tamanhos(i.qtd)} (${soma(i.qtd)} pç × ${brl(valorItem(i,l))} = ${brl(soma(i.qtd)*valorItem(i,l))})`),`Quantidade: ${n} peças`,desc>0&&`Subtotal: ${brl(sub)}`,desc>0&&`Desconto: -${brl(desc)}`,`*Total: ${brl(tot)}*`,pix.chave&&`Pix${pix.nome?' ('+pix.nome+')':''}: ${pix.chave}`].filter(x=>typeof x==='string').join('\n');
  desenhar(l);
  const temFone=!!foneZap(l);
- $('outroContato').hidden=$('zapDica').hidden=!temFone;
- $('zapDica').textContent=temFone?`Compartilhar abre o WhatsApp de ${l.cliente}.`:'';
+ $('outroContato').hidden=false;$('foneBox').hidden=true;$('zapLink').hidden=true;$('foneRec').value='';
+ $('zapDica').hidden=false;
+ $('zapDica').textContent=temFone?`Compartilhar envia a imagem: escolha o WhatsApp e depois ${l.cliente} (${clientes.find(c=>norm(c.nome)===norm(l.cliente)).tel}).`:'Compartilhar envia a imagem do recibo.';
  $('rmsg').textContent='';
 }
 function roundRectPath(g,x,y,w,h,r){
@@ -3616,17 +3638,27 @@ function initApp(){
    $('rmsg').textContent='Este navegador não compartilha imagens. A imagem foi salva.';
   }catch(e){$('rmsg').textContent='Não foi possível salvar. Toque e segure na imagem para salvar.'}
  };
- $('outroContato').onclick=compartilharImagem;
- $('baixar').onclick=()=>{
-  const l=lotes.find(x=>x.id===reciboId),fone=foneZap(l);
-  if(!fone)return compartilharImagem();
-  if(!blob)return;
-  salvarImagem(`recibo-${norm(l.cliente).replace(/[^a-z0-9]+/g,'-')}.png`);
-  const a=document.createElement('a');
-  a.href=`https://wa.me/${fone}?text=${encodeURIComponent(mensagemZap(l))}`;
-  a.target='_blank';a.rel='noopener';
-  document.body.appendChild(a);a.click();a.remove();
-  $('rmsg').textContent='Imagem salva. Na conversa, toque no clipe e anexe o recibo.';
+ $('baixar').onclick=compartilharImagem;
+ $('outroContato').onclick=()=>{
+  const l=lotes.find(x=>x.id===reciboId);if(!l)return;
+  const fone=foneZap(l);
+  if(fone)return abrirZap(l,fone);
+  if(!norm(l.cliente)){$('rmsg').textContent='Este pedido está sem nome de cliente.';return}
+  $('foneBox').hidden=false;$('foneRec').focus();
+ };
+ $('foneSalvar').onclick=()=>{
+  const l=lotes.find(x=>x.id===reciboId);if(!l)return;
+  const tel=$('foneRec').value.trim();
+  let n=tel.replace(/\D/g,'').replace(/^0+/,'');
+  if(n.length===10||n.length===11)n='55'+n;
+  if(!/^55\d{10,11}$/.test(n)){$('rmsg').textContent='Confira o número: digite o DDD e o telefone.';return}
+  const c=clientes.find(c=>norm(c.nome)===norm(l.cliente));
+  // abre primeiro (dentro do toque) e salva o número em seguida
+  abrirZap(l,n);
+  const falhou=()=>{$('rmsg').textContent='O WhatsApp abriu, mas o número não foi salvo no cadastro.'};
+  if(demoAtivo||!cliCol){if(c)c.tel=tel}
+  else (c?cliCol.doc(c.id).update({tel}):cliCol.doc().set({nome:l.cliente.trim(),tel,modelos:[],tamanhos:[]})).catch(falhou);
+  $('foneBox').hidden=true;$('zapDica').textContent=`Número salvo no cadastro de ${l.cliente}.`;
  };
  $('voltar').onclick=()=>tela(false);
  $('pixSalvar').onclick=async()=>{
