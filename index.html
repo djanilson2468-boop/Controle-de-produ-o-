@@ -876,6 +876,37 @@ td.baixo{color:var(--bad);font-weight:700}
 .conta-info span{color:var(--mut);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 button.mini{padding:6px 11px;font-size:12.5px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+#listaTopo{display:grid;gap:10px;margin-bottom:10px}
+#listaTopo[hidden]{display:none}
+#listaTopo .dois{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lst-card{position:relative;background:linear-gradient(135deg,#4338ca,#6d28d9);color:#fff;border-radius:18px;padding:14px 40px 14px 12px;min-width:0;display:grid;box-shadow:var(--shadow)}
+.lst-card b{font-size:clamp(13px,4.1vw,19px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lst-card small{color:rgba(255,255,255,.88)}
+.lst-ico{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+.lst-ico.ok{background:#16a34a}.lst-ico.pend{background:#d97706;font-size:19px}
+#lstResumo{border:none;background:none;color:var(--acc);font-weight:700;font-size:16px}
+.lst-dia{display:flex;align-items:flex-end;gap:12px;margin-top:6px}
+.lst-dia div{text-align:center;line-height:1.1;min-width:38px}
+.lst-dia div b{display:block;font-size:22px}
+.lst-dia div small{font-weight:700;text-transform:uppercase}
+.lst-dia i{flex:1;border-bottom:1px solid var(--mut);opacity:.6;margin-bottom:8px}
+button.lst-item{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-top:8px;box-shadow:var(--shadow);font-weight:500}
+.lst-esq{display:grid;gap:3px;min-width:0;font-size:13px;overflow-wrap:anywhere}
+.lst-val{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;font-variant-numeric:tabular-nums}
+.lst-dir{display:grid;gap:3px;text-align:right;max-width:130px}
+.lst-dir b{line-height:1.2}
+.lst-voltar{margin-bottom:10px}
+#lista.cheia{position:fixed;inset:0;z-index:40;overflow-y:auto;display:flex;flex-direction:column;gap:0;background:#222027;color:#fff}
+#statusSheet,#pagtoSheet,#pedidoAcoesSheet{z-index:80}
+.cheia-topo{position:sticky;top:0;z-index:2;flex:none;display:flex;align-items:center;gap:8px;background:#2c2a33;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 10px}
+.cheia-topo button{background:none;border:none;color:#fff;font-size:22px;padding:6px 10px}
+.cheia-topo h2{flex:1;min-width:0;font-family:var(--body);color:#fff}
+.cheia-topo button.confirmar{font-size:13px;background:#be123c;border-radius:999px}
+#lista.cheia .pedido-card{flex:1 0 auto;display:flex;flex-direction:column;max-width:640px;width:100%;margin:0 auto;border:none;border-radius:0;box-shadow:none;overflow:visible;padding:0;gap:0}
+#lista.cheia .ped-head-row{display:none}
+#lista.cheia .ped-obs-bar{justify-content:center}
+#lista.cheia .ped-painel{flex:1 0 auto;align-content:start;justify-content:flex-start}
+#lista.cheia .ped-footer-bar{position:sticky;bottom:0;background:#222027;padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
 </style>
 </head>
 <body>
@@ -929,9 +960,11 @@ button.mini{padding:6px 11px;font-size:12.5px}
 
   <!-- Aba Ordens começa direto na busca e filtro de status para baixo -->
   <div id="telaLista">
-    <div class="dois">
-      <label>Buscar por cliente, referência ou cor<input id="busca" type="search" placeholder="Ex.: Cleison, Camiseta…"></label>
-      <label>Status<select id="fStatus"></select></label>
+    <div id="listaTopo">
+      <input id="busca" type="search" aria-label="Buscar pedido" placeholder="Item, cliente, valor ou código">
+      <div class="dois"><select id="fStatus" aria-label="Status"></select><select id="fPeriodo" aria-label="Período"><option value="">Todo o período</option><option value="ano">Neste ano</option><option value="mes">Neste mês</option></select></div>
+      <div class="dois"><div class="lst-card"><b id="lstTotal"></b><small id="lstTotalSub"></small><span class="lst-ico ok">$</span></div><div class="lst-card"><b id="lstPend"></b><small id="lstPendSub"></small><span class="lst-ico pend">◷</span></div></div>
+      <div class="linha"><span id="lstQtd"></span><button type="button" id="lstResumo">Resumo</button></div>
     </div>
     <div id="mergeBanner" class="merge-banner" hidden>
       <small id="mergeBannerTxt">Existem pedidos em aberto do mesmo cliente.</small>
@@ -951,6 +984,7 @@ button.mini{padding:6px 11px;font-size:12.5px}
     <datalist id="dlClientes"></datalist>
     <div class="dois">
       <label>Data de vencimento (opcional)<input id="vencimento" type="date"></label>
+      <label>Data de entrega (opcional)<input id="entrega" type="datetime-local"></label>
       <label>Observação do pedido (opcional)<input id="obsPedido" placeholder="Ex.: Tecido no prazo" maxlength="120"></label>
     </div>
     <div class="dois">
@@ -1159,19 +1193,8 @@ button.mini{padding:6px 11px;font-size:12.5px}
         <img id="rimg" alt="Imagem do recibo">
       </div>
       <div class="recibo-acoes-prim">
-        <button type="button" class="pri" id="baixar">Salvar imagem do recibo</button>
+        <button type="button" class="pri" id="baixar">Compartilhar</button>
       </div>
-      <div class="recibo-acoes-sec">
-        <button type="button" class="btn-share-row" id="copiar">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-          <span>Copiar texto</span>
-        </button>
-        <a id="zap" class="btn-share-row zap-btn" target="_blank" rel="noopener">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          <span>Texto no WhatsApp</span>
-        </a>
-      </div>
-      <textarea id="recibo" readonly rows="10" aria-label="Texto do recibo" hidden></textarea>
       <small id="rmsg" role="status"></small>
     </section>
     <section class="box">
@@ -1317,32 +1340,38 @@ const dataHoraSec=ms=>{const d=new Date(ms);return `${d.toLocaleDateString('pt-B
 const paraCampo=ms=>{const d=new Date(ms);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 
 const STATUS_CFG=[
- {nome:'Pendente',icone:'clock',cor:'var(--warn)',fill:null},
- {nome:'Orçamento',icone:'clock',cor:'var(--warn)',fill:null},
- {nome:'Confirmado',icone:'clock',cor:'var(--teal)',fill:null},
- {nome:'Aguardando Pagamento',icone:'dollar',cor:'#fff',fill:'#a8791f'},
- {nome:'Pago',icone:'dollar',cor:'#fff',fill:'#059669'},
- {nome:'Finalizado',icone:'check',cor:'#fff',fill:'#059669'},
- {nome:'Cancelado',icone:'x',cor:'#fff',fill:'#be123c'},
- {nome:'Em Expedição',icone:'clock',cor:'var(--orange)',fill:null},
+ {nome:'Pendente',icone:'clock',c1:'#fbbf24',c2:'#d97706'},
+ {oculto:true,nome:'Orçamento',icone:'orcamento',c1:'#a78bfa',c2:'#6d28d9'},
+ {nome:'Confirmado',icone:'confirmado',c1:'#2dd4bf',c2:'#0f766e'},
+ {nome:'Aguardando Pagamento',icone:'aguardando',c1:'#fb923c',c2:'#c2410c'},
+ {nome:'Pago',icone:'pago',c1:'#34d399',c2:'#047857'},
+ {nome:'Finalizado',icone:'finalizado',c1:'#818cf8',c2:'#3730a3'},
+ {oculto:true,nome:'Cancelado',icone:'cancelado',c1:'#fb7185',c2:'#be123c'},
+ {oculto:true,nome:'Em Expedição',icone:'expedicao',c1:'#60a5fa',c2:'#1d4ed8'},
 ];
 const STATUS=STATUS_CFG.map(x=>x.nome);
+const STATUS_ESCOLHA=STATUS_CFG.filter(x=>!x.oculto).map(x=>x.nome);
 const stv=l=>STATUS.includes(l?.status)?l.status:'Pendente';
 const statusCfg=nome=>STATUS_CFG.find(x=>x.nome===nome)||STATUS_CFG[0];
 
+// Ícones de status: Font Awesome Free (CC BY 4.0, fontawesome.com/license/free)
+const ICONES_STATUS={
+ clock:['0 0 512 512','M256 0a256 256 0 1 1 0 512 256 256 0 1 1 0-512zM232 120l0 136c0 8 4 15.5 10.7 20l96 64c11 7.4 25.9 4.4 33.3-6.7s4.4-25.9-6.7-33.3L280 243.2 280 120c0-13.3-10.7-24-24-24s-24 10.7-24 24z'],
+ orcamento:['0 0 384 512','M0 64C0 28.7 28.7 0 64 0L213.5 0c17 0 33.3 6.7 45.3 18.7L365.3 125.3c12 12 18.7 28.3 18.7 45.3L384 448c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 64zm208-5.5l0 93.5c0 13.3 10.7 24 24 24L325.5 176 208 58.5zM64 88c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24s-10.7-24-24-24L88 64C74.7 64 64 74.7 64 88zm0 96c0 13.3 10.7 24 24 24l48 0c13.3 0 24-10.7 24-24s-10.7-24-24-24l-48 0c-13.3 0-24 10.7-24 24zm112 76l0 4c-28.8 .3-52 23.7-52 52.5 0 25.7 18.5 47.6 43.9 51.8l41.7 7c6 1 10.4 6.2 10.4 12.3 0 6.9-5.6 12.5-12.5 12.5L152 400c-11 0-20 9-20 20s9 20 20 20l24 0 0 4c0 11 9 20 20 20s20-9 20-20l0-4.7c25-4.1 44-25.7 44-51.8 0-25.7-18.5-47.6-43.9-51.8l-41.7-7c-6-1-10.4-6.2-10.4-12.3 0-6.9 5.6-12.5 12.5-12.5l47.5 0c11 0 20-9 20-20s-9-20-20-20l-8 0 0-4c0-11-9-20-20-20s-20 9-20 20z'],
+ confirmado:['0 0 512 512','M80 160c17.7 0 32 14.3 32 32l0 256c0 17.7-14.3 32-32 32l-48 0c-17.7 0-32-14.3-32-32L0 192c0-17.7 14.3-32 32-32l48 0zM270.6 16C297.9 16 320 38.1 320 65.4l0 4.2c0 6.8-1.3 13.6-3.8 19.9L288 160 448 160c26.5 0 48 21.5 48 48 0 19.7-11.9 36.6-28.9 44 17 7.4 28.9 24.3 28.9 44 0 23.4-16.8 42.9-39 47.1 4.4 7.3 7 15.8 7 24.9 0 22.2-15 40.8-35.4 46.3 2.2 5.5 3.4 11.5 3.4 17.7 0 26.5-21.5 48-48 48l-87.9 0c-36.3 0-71.6-12.4-99.9-35.1L184 435.2c-15.2-12.1-24-30.5-24-50l0-186.6c0-14.9 3.5-29.6 10.1-42.9L226.3 43.3C234.7 26.6 251.8 16 270.6 16z'],
+ aguardando:['0 0 384 512','M32 0C14.3 0 0 14.3 0 32S14.3 64 32 64l0 11c0 42.4 16.9 83.1 46.9 113.1l67.9 67.9-67.9 67.9C48.9 353.9 32 394.6 32 437l0 11c-17.7 0-32 14.3-32 32s14.3 32 32 32l320 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l0-11c0-42.4-16.9-83.1-46.9-113.1l-67.9-67.9 67.9-67.9c30-30 46.9-70.7 46.9-113.1l0-11c17.7 0 32-14.3 32-32S369.7 0 352 0L32 0zM96 75l0-11 192 0 0 11c0 19-5.6 37.4-16 53L112 128c-10.3-15.6-16-34-16-53zm16 309c3.5-5.3 7.6-10.3 12.1-14.9l67.9-67.9 67.9 67.9c4.6 4.6 8.6 9.6 12.2 14.9L112 384z'],
+ pago:['0 0 512 512','M328 112l-144 0-37.3-74.5c-1.8-3.6-2.7-7.6-2.7-11.6 0-14.3 11.6-25.9 25.9-25.9L342.1 0c14.3 0 25.9 11.6 25.9 25.9 0 4-.9 8-2.7 11.6L328 112zM169.6 160l172.8 0 48.7 40.6C457.6 256 496 338 496 424.5 496 472.8 456.8 512 408.5 512l-305.1 0C55.2 512 16 472.8 16 424.5 16 338 54.4 256 120.9 200.6L169.6 160zM260 224c-11 0-20 9-20 20l0 4c-28.8 .3-52 23.7-52 52.5 0 25.7 18.5 47.6 43.9 51.8l41.7 7c6 1 10.4 6.2 10.4 12.3 0 6.9-5.6 12.5-12.5 12.5L216 384c-11 0-20 9-20 20s9 20 20 20l24 0 0 4c0 11 9 20 20 20s20-9 20-20l0-4.7c25-4.1 44-25.7 44-51.8 0-25.7-18.5-47.6-43.9-51.8l-41.7-7c-6-1-10.4-6.2-10.4-12.3 0-6.9 5.6-12.5 12.5-12.5l47.5 0c11 0 20-9 20-20s-9-20-20-20l-8 0 0-4c0-11-9-20-20-20z'],
+ finalizado:['0 0 384 512','M249.9 66.8c10.4-14.3 7.2-34.3-7.1-44.7s-34.3-7.2-44.7 7.1l-106 145.7-37.5-37.5c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l64 64c6.6 6.6 15.8 10 25.1 9.3s17.9-5.5 23.4-13.1l128-176zm128 136c10.4-14.3 7.2-34.3-7.1-44.7s-34.3-7.2-44.7 7.1l-170 233.7-69.5-69.5c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l96 96c6.6 6.6 15.8 10 25.1 9.3s17.9-5.5 23.4-13.1l192-264z'],
+ cancelado:['0 0 384 512','M55.1 73.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L147.2 256 9.9 393.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192.5 301.3 329.9 438.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.8 256 375.1 118.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192.5 210.7 55.1 73.4z'],
+ expedicao:['0 0 640 512','M64 96c0-35.3 28.7-64 64-64l288 0c35.3 0 64 28.7 64 64l0 32 50.7 0c17 0 33.3 6.7 45.3 18.7L621.3 192c12 12 18.7 28.3 18.7 45.3L640 384c0 35.3-28.7 64-64 64l-3.3 0c-10.4 36.9-44.4 64-84.7 64s-74.2-27.1-84.7-64l-102.6 0c-10.4 36.9-44.4 64-84.7 64s-74.2-27.1-84.7-64l-3.3 0c-35.3 0-64-28.7-64-64l0-48-40 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l112 0c13.3 0 24-10.7 24-24s-10.7-24-24-24L24 240c-13.3 0-24-10.7-24-24s10.7-24 24-24l176 0c13.3 0 24-10.7 24-24s-10.7-24-24-24L24 144c-13.3 0-24-10.7-24-24S10.7 96 24 96l40 0zM576 288l0-50.7-45.3-45.3-50.7 0 0 96 96 0zM256 424a40 40 0 1 0 -80 0 40 40 0 1 0 80 0zm232 40a40 40 0 1 0 0-80 40 40 0 1 0 0 80z']
+};
 function iconeSvg(tipo){
- const d={
-  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3" stroke-linecap="round"/>',
-  dollar:'<path d="M12 3v18M16 7.5c0-1.5-1.8-2.5-4-2.5s-4 1-4 2.5 1.8 2.3 4 2.8 4 1.4 4 2.9-1.8 2.3-4 2.3-4-1-4-2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
-  check:'<path d="M5 12l5 5 9-10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
-  x:'<path d="M6 6l12 12M18 6L6 18" stroke-linecap="round"/>'
- }[tipo]||'';
- return `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">${d}</svg>`;
+ const [vb,d]=ICONES_STATUS[tipo]||ICONES_STATUS.clock;
+ return `<svg viewBox="${vb}" width="17" height="17" fill="currentColor" stroke="none" aria-hidden="true"><path d="${d}"/></svg>`;
 }
 function badge(nome){
  const c=statusCfg(nome),b=document.createElement('span');
- b.style.cssText='display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:50%;flex:none;'+
-  (c.fill?`background:${c.fill};color:${c.cor}`:`background:transparent;color:${c.cor};border:2px solid ${c.cor}`);
+ b.style.cssText=`display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;flex:none;color:#fff;background:linear-gradient(145deg,${c.c1},${c.c2});box-shadow:0 3px 8px ${c.c2}66,inset 0 1px 0 rgba(255,255,255,.35)`;
  b.innerHTML=iconeSvg(c.icone);
  return b;
 }
@@ -1459,7 +1488,7 @@ function mesclarListaItens(baseItens,novosItens,modeloFallback='',valorFallback=
 
 /* Status & Pagamentos */
 function abrirStatusSheet(id,atual){
- $('statusOpcoes').replaceChildren(...STATUS.map(nome=>{
+ $('statusOpcoes').replaceChildren(...STATUS_ESCOLHA.map(nome=>{
   const b=el('button');b.type='button';b.append(badge(nome),el('span',nome));
   if(nome===atual){b.setAttribute('aria-current','true');b.append(el('span','✓','chk'))}
   b.onclick=()=>{
@@ -1566,7 +1595,7 @@ function abrirPedidoAcoesSheet(l){
   editando=l.id;
   $('cliente').value=l.cliente||'';
   $('data').value=l.data||hoje();
-  $('vencimento').value=l.vencimento||'';
+  $('vencimento').value=l.vencimento||'';$('entrega').value=l.entrega||'';
   $('obsPedido').value=l.obs||'';
   $('desconto').value=l.desconto?String(l.desconto).replace('.',','):'';
   $('custo').value=l.custo?String(l.custo).replace('.',','):'';
@@ -1591,7 +1620,7 @@ function abrirPedidoAcoesSheet(l){
  btnEd.onclick=()=>{
   fecharPedidoAcoesSheet();
   const its=itens(l);
-  editando=l.id;$('cliente').value=l.cliente||'';$('data').value=l.data||'';$('vencimento').value=l.vencimento||'';$('obsPedido').value=l.obs||'';
+  editando=l.id;$('cliente').value=l.cliente||'';$('data').value=l.data||'';$('vencimento').value=l.vencimento||'';$('entrega').value=l.entrega||'';$('obsPedido').value=l.obs||'';
   $('desconto').value=l.desconto?String(l.desconto).replace('.',','):'';
   $('custo').value=l.custo?String(l.custo).replace('.',','):'';
   extras=its.slice(0,-1);carregar(its.at(-1));mostrarExtras();$('msg').textContent='';
@@ -1756,6 +1785,7 @@ const ler=()=>{
   cliente:String($('cliente').value||'').trim(),
   data:String($('data').value||''),
   vencimento:String($('vencimento').value||''),
+  entrega:String($('entrega').value||''),
   modelo:primeiroModelo,
   obs:String($('obsPedido').value||'').trim(),
   desconto:num($('desconto').value),
@@ -1812,7 +1842,7 @@ function mostrarExtras(){
   const x=el('button','Remover','del');x.type='button';x.onclick=()=>{extras.splice(n,1);mostrarExtras();previa()};
   const b=el('span');b.append(ed,' ',x);d.append(txt,b);return d}));
 }
-function limpar(){extras=[];mostrarExtras();const form=$('f');if(form&&typeof form.reset==='function')form.reset();$('data').value=hoje();$('vencimento').value='';$('obsPedido').value='';$('desconto').value='';$('custo').value='';editando=null;$('ftitulo').textContent='Nova ordem';$('cancelar').hidden=true;$('msg').textContent='';$('unificaAviso').hidden=true;previa()}
+function limpar(){extras=[];mostrarExtras();const form=$('f');if(form&&typeof form.reset==='function')form.reset();$('data').value=hoje();$('vencimento').value='';$('entrega').value='';$('obsPedido').value='';$('desconto').value='';$('custo').value='';editando=null;$('ftitulo').textContent='Nova ordem';$('cancelar').hidden=true;$('msg').textContent='';$('unificaAviso').hidden=true;previa()}
 
 /* Linha do Tempo Vertical na aba Detalhes */
 function eventosTimelinePedido(l){
@@ -1844,7 +1874,7 @@ function iconeTimeline(ev){
  if(ev.tipo==='pagamento'){
   const s=el('span',null,'tl-ico');
   s.style.cssText='background:#059669;color:#ffffff';
-  s.innerHTML=iconeSvg('dollar');
+  s.innerHTML=iconeSvg('pago');
   return s;
  }
  if(ev.tipo==='recebido'){
@@ -1852,7 +1882,7 @@ function iconeTimeline(ev){
  }
  const cfg=statusCfg(ev.titulo);
  const s=el('span',null,'tl-ico');
- s.style.cssText=cfg.fill?`background:${cfg.fill};color:${cfg.cor}`:`background:#1c1b22;color:${cfg.cor};border:2px solid ${cfg.cor}`;
+ s.style.cssText=`background:linear-gradient(145deg,${cfg.c1},${cfg.c2});color:#fff;border:none`;
  s.innerHTML=iconeSvg(cfg.icone);
  return s;
 }
@@ -1998,11 +2028,17 @@ function render(){
  const fs=String($('fStatus').value||'');
  const vis=lotes.filter(l=>{
   const todosModelos=modelosDaOrdem(l).join(' ');
-  return (!fs||stv(l)===fs)&&`${l.cliente||''} ${l.modelo||''} ${todosModelos} ${l.obs||''} ${nomesCores(l)}`.toLowerCase().includes(q);
+   const per=$('fPeriodo').value,noPeriodo=!per||diaDe(l).startsWith(hoje().slice(0,per==='ano'?4:7));
+  const passaStatus=!fs||(fs==='__pend'?faltaDe(l)>0:stv(l)===fs);
+  return passaStatus&&noPeriodo&&`${l.cliente||''} ${l.modelo||''} ${todosModelos} ${l.obs||''} ${nomesCores(l)} #${numeroLista(l)} ${brl(totalDe(l))}`.toLowerCase().includes(q);
  }).sort((a,b)=>(b.criado||0)-(a.criado||0));
- $('aviso').textContent=!lotes.length?'Nenhuma ordem ainda. Toque no botão + para criar a primeira.':!vis.length?'Nenhuma ordem encontrada nessa busca.':'';
+ const aberto=lotes.find(l=>l.id===pedAbertoId);
+ if(!aberto)pedAbertoId=null;
+ $('listaTopo').hidden=!!aberto;
+ if(aberto)banner.hidden=true;
+ $('aviso').textContent=aberto?'':!lotes.length?'Nenhuma ordem ainda. Toque no botão + para criar a primeira.':!vis.length?'Nenhuma ordem encontrada nessa busca.':'';
 
- $('lista').replaceChildren(...vis.map((l,idx)=>{
+ const cartaoPedido=(l,idx)=>{
   const n=pecas(l),total=totalDe(l),falta=faltaDe(l),pago=recebidoDe(l);
   const stNome=stv(l),cancelado=stNome==='Cancelado';
   const numPed=l.criado?String(l.criado).slice(-4):String(vis.length-idx);
@@ -2030,12 +2066,13 @@ function render(){
   valCol.append(btnSt);
 
   const metaCol=el('div',null,'ped-meta-col');
-  metaCol.append(el('span',dataFmt,'ped-data-topo'));
+  metaCol.append(el('b',`#${numPed}`),el('span',dataFmt,'ped-data-topo'));
   const cliRow=el('div',null,'ped-cli-row');
   cliRow.innerHTML=`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5"/></svg><span>${l.cliente||'Sem cliente'}</span>`;
   if(l.cliente)cliRow.onclick=()=>abrirClienteDetalhe(l.cliente,'itens');
   metaCol.append(cliRow);
   if(l.vencimento)metaCol.append(el('div',`Data de Vencimento: ${l.vencimento.split('-').reverse().join('/')}`,'ped-submeta'));
+  if(l.entrega)metaCol.append(el('div',`Data de Entrega: ${l.entrega.slice(0,10).split('-').reverse().join('/')} ${l.entrega.slice(11,16)}`,'ped-submeta'));
   metaCol.append(el('div',`Ref.: ${listaModelos.join(', ')||'—'}`,'ped-submeta'));
 
   mainGrid.append(valCol,metaCol);
@@ -2140,7 +2177,61 @@ function render(){
   card.append(foot);
 
   return card;
- }));
+ };
+ $('lista').classList.toggle('cheia',!!aberto);
+ if(aberto){
+  const topo=el('div',null,'cheia-topo');
+  const voltar=el('button','←');voltar.type='button';voltar.id='pedVoltar';voltar.setAttribute('aria-label','Voltar');
+  voltar.onclick=()=>{pedAbertoId=null;apagando=null;render();window.scrollTo(0,0)};
+  const confirma=apagando===aberto.id;
+  const lixo=el('button',confirma?'Confirmar exclusão':'🗑',confirma?'confirmar':'');lixo.type='button';lixo.id='pedLixo';lixo.setAttribute('aria-label','Excluir pedido');
+  lixo.onclick=()=>excluirAberto(aberto);
+  topo.append(voltar,el('h2',`Pedido #${numeroLista(aberto)}`),lixo);
+  $('lista').replaceChildren(topo,cartaoPedido(aberto,0));
+ }else montarLista(vis);
+}
+
+/* Lista de pedidos agrupada por dia */
+let pedAbertoId=null;
+const diaDe=l=>l.data||(l.criado?new Date(l.criado-new Date(l.criado).getTimezoneOffset()*60000).toISOString().slice(0,10):'');
+const numeroLista=l=>l.criado?String(l.criado).slice(-4):'—';
+function excluirAberto(l){
+ if(apagando!==l.id){apagando=l.id;render();return}
+ apagando=null;pedAbertoId=null;
+ if(editando===l.id)limpar();
+ if(demoAtivo||!col){lotes=lotes.filter(item=>item.id!==l.id);render();return}
+ render();
+ gravar(()=>col.doc(l.id).delete());
+}
+function montarLista(vis){
+ const validos=vis.filter(l=>stv(l)!=='Cancelado'),pend=validos.filter(l=>faltaDe(l)>0),plural=(n,p)=>`em ${n} ${p}${n===1?'':'s'}`;
+ $('lstTotal').textContent=brl(validos.reduce((a,l)=>a+totalDe(l),0));$('lstTotalSub').textContent=plural(validos.length,'pedido');
+ $('lstPend').textContent=brl(pend.reduce((a,l)=>a+faltaDe(l),0));$('lstPendSub').textContent=plural(pend.length,'pendente');
+ $('lstQtd').textContent=`${vis.length} pedido${vis.length===1?'':'s'}`;
+ const nos=[];let dia=null;
+ [...vis].sort((a,b)=>diaDe(b).localeCompare(diaDe(a))||(b.criado||0)-(a.criado||0)).forEach(l=>{
+  const d=diaDe(l);
+  if(d!==dia){
+   dia=d;
+   const cab=el('div',null,'lst-dia'),n=el('div');
+   const mes=d?new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{month:'short'}):'';
+   const ano=d&&d.slice(0,4)!==hoje().slice(0,4)?' '+d.slice(0,4):'';
+   n.append(el('b',d?d.slice(8,10):'—'),el('small',mes+ano));cab.append(n,el('i'));nos.push(cab);
+  }
+  const total=totalDe(l),falta=faltaDe(l),st=stv(l);
+  const bt=el('button',null,'lst-item');bt.type='button';
+  const esq=el('span',null,'lst-esq'),val=el('span',null,'lst-val');
+  val.append(badge(st),el('span',brl(falta>0&&falta<total?falta:total)));
+  esq.append(val,el('span',`${pecas(l)}x ${tituloModelos(l)}`),el('span',`👤 ${l.cliente||'Sem cliente'}`));
+  if(l.obs)esq.append(el('span',`💬 ${l.obs}`));
+  const dir=el('span',null,'lst-dir');
+  const hora=l.criado?new Date(l.criado).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+  dir.append(el('b',st),el('small',`${hora}  #${numeroLista(l)}`));
+  bt.append(esq,dir);
+  bt.onclick=()=>{pedAbertoId=l.id;render();window.scrollTo(0,0)};
+  nos.push(bt);
+ });
+ $('lista').replaceChildren(...nos);
 }
 
 /* Detalhe do Cliente (Itens | Detalhes com Linha do Tempo | Cliente) */
@@ -2357,8 +2448,7 @@ function montarRecibo(){
  const n=pecas(l),sub=subtotalDe(l),desc=descontoDe(l),tot=totalDe(l),lista=itens(l);
  const mods=modelosDaOrdem(l).join(', ');
  const t=['*RECIBO DO PEDIDO*','',l.cliente&&`Cliente: ${l.cliente}`,`Status: ${stv(l)}`,...pagamentosDe(l).map(x=>`Pagamento: ${textoPag(x)}`),pagamentosDe(l).length&&`Valor restante: ${brl(faltaDe(l))}`,l.data&&`Data: ${l.data.split('-').reverse().join('/')}`,`Referência: ${mods}`,...lista.map(i=>`${i.modelo?i.modelo+' · ':''}${i.cor}: ${tamanhos(i.qtd)} (${soma(i.qtd)} pç × ${brl(valorItem(i,l))} = ${brl(soma(i.qtd)*valorItem(i,l))})`),`Quantidade: ${n} peças`,desc>0&&`Subtotal: ${brl(sub)}`,desc>0&&`Desconto: -${brl(desc)}`,`*Total: ${brl(tot)}*`,pix.chave&&`Pix${pix.nome?' ('+pix.nome+')':''}: ${pix.chave}`].filter(x=>typeof x==='string').join('\n');
- $('recibo').value=t;desenhar(l);
- $('zap').href='https://wa.me/?text='+encodeURIComponent(t);
+ desenhar(l);
  $('rmsg').textContent='';
 }
 function roundRectPath(g,x,y,w,h,r){
@@ -2583,6 +2673,7 @@ function abrirRecibo(id){reciboId=id;tela(false);$('telaLista').hidden=true;$('t
 
 /* Navegação entre telas */
 function tela(x){
+ if(x===true&&!editando)pedAbertoId=null;
  $('telaRecibo').hidden=true;
  const ehCad=(x==='cli'||x==='func'||x==='desp');
  $('cadSwitcherWrap').hidden=!ehCad;
@@ -3264,7 +3355,7 @@ function initApp(){
  $('faltaData').value=hoje();
  $('despData').value=hoje();
  $('data').value=hoje();
- $('fStatus').append(new Option('Todos',''),...STATUS.map(x=>new Option(x,x)));
+ $('fStatus').append(new Option('Todos os status',''),new Option('Todos os pendentes','__pend'),...STATUS_ESCOLHA.map(x=>new Option(x,x)));
 
  /* Modais */
  $('statusFechar').onclick=fecharStatusSheet;
@@ -3331,7 +3422,9 @@ function initApp(){
   const m=(c?.modelos||[]).find(m=>norm(m.ref)===norm(String($('modelo').value||'').trim()));
   if(m){$('valor').value=String(m.preco).replace('.',',');previa()}
  });
- $('f').oninput=previa;$('busca').oninput=render;$('fStatus').onchange=render;
+ $('f').oninput=previa;$('busca').oninput=render;$('fStatus').onchange=render;$('fPeriodo').onchange=render;
+ $('lstResumo').onclick=()=>tela('fin');
+ $('abaLista').addEventListener('click',()=>{pedAbertoId=null;render()});
  $('cancelar').onclick=()=>{limpar();tela(false)};
  $('f').onsubmit=async e=>{
   e.preventDefault();const l=ler(),m=$('msg');
@@ -3357,6 +3450,7 @@ function initApp(){
      custo:cent(custoDe(destinoExistente)+(l.custo||0)),
      obs:[destinoExistente.obs,l.obs].filter(Boolean).join(' · '),
      vencimento:l.vencimento||destinoExistente.vencimento||'',
+     entrega:l.entrega||destinoExistente.entrega||'',
      editadoEm:agora,
      editadoPor:quem,
      historico:hist
@@ -3387,6 +3481,7 @@ function initApp(){
      custo:cent(custoDe(destinoExistente)+(l.custo||0)),
      obs:[destinoExistente.obs,l.obs].filter(Boolean).join(' · '),
      vencimento:l.vencimento||destinoExistente.vencimento||'',
+     entrega:l.entrega||destinoExistente.entrega||'',
      editadoEm:agora,
      editadoPor:quem,
      historico:hist
@@ -3563,32 +3658,26 @@ function initApp(){
 
  /* Financeiro e Recibo */
  $('finBusca').oninput=renderFin;
- $('baixar').onclick=()=>{
+ $('baixar').onclick=async()=>{
   if(!blob)return;
   const l=lotes.find(x=>x.id===reciboId);
   const nome=norm(l?.cliente||'pedido').replace(/[^a-z0-9]+/g,'-');
+  // abre a tela de compartilhar do celular (WhatsApp, e-mail etc.)
+  const arquivo=new File([blob],`recibo-${nome}.png`,{type:'image/png'});
+  if(navigator.canShare?.({files:[arquivo]})){
+   try{await navigator.share({files:[arquivo],title:'Recibo do pedido'});$('rmsg').textContent='';return}
+   catch(e){if(e.name==='AbortError')return}
+  }
   try{
    const url=URL.createObjectURL(blob);
    const a=document.createElement('a');
    a.href=url;a.download=`recibo-${nome}.png`;
    document.body.appendChild(a);a.click();a.remove();
    setTimeout(()=>URL.revokeObjectURL(url),4000);
-   $('rmsg').textContent='Imagem salva.';
+   $('rmsg').textContent='Este navegador não compartilha imagens. A imagem foi salva.';
   }catch(e){$('rmsg').textContent='Não foi possível salvar. Toque e segure na imagem para salvar.'}
  };
  $('voltar').onclick=()=>tela(false);
- $('copiar').onclick=async()=>{
-  const txtRec=String($('recibo').value||'');
-  try{
-   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(txtRec);
-   else throw new Error('no clipboard');
-   $('rmsg').textContent='Recibo copiado.';
-  }catch(e){
-   const ta=document.getElementById('recibo');
-   if(ta){ta.hidden=false;ta.select?.();try{document.execCommand('copy')}catch(_){}}
-   $('rmsg').textContent='Texto exibido para copiar.';
-  }
- };
  $('pixSalvar').onclick=async()=>{
   const d={nome:String($('pixNome').value||'').trim(),chave:String($('pixChave').value||'').trim()};
   if(demoAtivo||!pixDoc){pix=d;montarRecibo();$('pmsg').textContent='Dados Pix salvos.';return}
