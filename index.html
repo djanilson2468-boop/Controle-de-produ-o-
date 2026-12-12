@@ -908,11 +908,18 @@ button.lst-item{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto
 #lista.cheia .ped-footer-bar{position:sticky;bottom:0;background:#222027;padding-bottom:max(14px,env(safe-area-inset-bottom,0px))}
 /* sem login, só a tela de entrada aparece */
 body.deslogado main>:not(#loginGate){display:none!important}
+/* enquanto confere a sessão salva, não mostra o formulário */
+#carregando{display:none;justify-items:center;gap:12px;padding:24px 0;color:var(--mut)}
+#carregando span{width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--acc);animation:gira .8s linear infinite}
+#loginGate.verificando>:not(#carregando){display:none!important}
+#loginGate.verificando #carregando{display:grid}
+@keyframes gira{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body class="deslogado">
 <main>
-<section id="loginGate" aria-label="Entrar na conta">
+<section id="loginGate" class="verificando" aria-label="Entrar na conta">
+  <div id="carregando" role="status"><span aria-hidden="true"></span>Carregando…</div>
   <h2>Entrar na conta</h2>
   <p>Entre com o Google ou com e-mail e senha.</p>
   <div class="login-acoes">
@@ -3244,16 +3251,17 @@ function carregarScript(src){
   document.head.appendChild(s);
  });
 }
+const mostrarFormLogin=()=>$('loginGate').classList.remove('verificando');
 async function inicializarFirebaseEmSegundoPlano(){
  try{
   await carregarScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js');
   await carregarScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js');
   await carregarScript('https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js');
-  if(!window.firebase)return;
+  if(!window.firebase)throw Error('firebase');
   if(!window.firebase.apps.length)window.firebase.initializeApp(firebaseConfig);
   const faltaConfirmar=u=>!u.emailVerified&&(u.providerData||[]).some(p=>p.providerId==='password');
   window.firebase.auth().onAuthStateChanged(user=>{
-   if($('loginAviso').textContent==='Carregando…')$('loginAviso').textContent='';
+   mostrarFormLogin();
    if(user && !user.isAnonymous && !faltaConfirmar(user)){
     demoAtivo=false;
     document.body.classList.remove('deslogado');
@@ -3271,7 +3279,7 @@ async function inicializarFirebaseEmSegundoPlano(){
    }
   });
  }catch(e){
-  $('loginAviso').textContent='';
+  mostrarFormLogin();
   $('loginErro').textContent='Não foi possível conectar. Verifique a internet e reabra o app.';
  }
 }
@@ -3697,7 +3705,8 @@ function initApp(){
  sugerirClienteModelo();sugerirClienteModeloMq();atualizarGradeTamMq();
  render();renderCli();renderMaq();renderFunc();renderFalta();renderDesp();renderFin();
  abrirTelaLogin();
- $('loginAviso').textContent='Carregando…';
+ // sem resposta em 12 s, libera o formulário
+ setTimeout(()=>{if($('loginGate').classList.contains('verificando')){mostrarFormLogin();$('loginErro').textContent='A conexão está demorando. Verifique a internet e recarregue a página.'}},12000);
  inicializarFirebaseEmSegundoPlano();
 }
 
