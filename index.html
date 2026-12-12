@@ -1,0 +1,219 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Controle de Produção</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap">
+<style>
+/* layout: resumo em faixa com divisórias, cartões com sombra suave e cantos macios,
+   abas como controle segmentado com ícones, costura tracejada como fio condutor visual */
+:root{
+--warn:#8a5a00;--teal:#157f8c;--orange:#a8551c;
+--bg:#f2f1f7;--card:#fff;--fg:#1d2036;--mut:#666f87;--line:#ddd9ea;
+--acc:#2c3e8f;--accfg:#fff;--bad:#a8283a;--ok:#1d6b45;
+--radius:14px;--radius-sm:10px;
+--shadow:0 1px 2px rgba(29,32,54,.05),0 16px 32px -22px rgba(29,32,54,.35);
+--title:'Fraunces',Georgia,serif;--body:'Inter',system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141f;--card:#1b1e2d;--fg:#e9e9f4;--mut:#a7acc4;--line:#30334a;--acc:#9bacff;--accfg:#10112a;--bad:#ff98a4;--ok:#7fd4a8;--warn:#f0c36a;--teal:#5fd3e0;--orange:#f0a35c;--shadow:none;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141f;--card:#1b1e2d;--fg:#e9e9f4;--mut:#a7acc4;--line:#30334a;--acc:#9bacff;--accfg:#10112a;--bad:#ff98a4;--ok:#7fd4a8;--warn:#f0c36a;--teal:#5fd3e0;--orange:#f0a35c;--shadow:none;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-top:22px;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));-webkit-font-smoothing:antialiased}
+main{max-width:640px;margin:0 auto;display:grid;gap:18px}
+header{display:grid;gap:5px;padding-bottom:16px;border-bottom:1.5px dashed var(--line)}
+.topo-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.conta-box{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.conta-info{font-size:12px;color:var(--mut);text-align:right;line-height:1.3}
+.conta-info b{display:block;color:var(--fg);font-weight:600}
+button.mini{padding:6px 10px;font-size:12px;border-radius:999px}
+#loginGate{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:24px 20px;display:grid;gap:14px;text-align:center;box-shadow:var(--shadow)}
+#loginGate p{margin:0;color:var(--mut);font-size:14px}
+#btnGoogleLogin{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:0 auto;padding:11px 18px;border-radius:999px}
+#loginErro{color:var(--bad);margin:0;font-size:13px}
+h1{font-family:var(--title);margin:0;line-height:1.1;font-size:27px;font-weight:600;letter-spacing:-.01em}
+h2{font-family:var(--title);margin:0;line-height:1.25;font-size:18px;font-weight:600}
+section.box,form:not([hidden]),article,#listaCli details,#listaFunc details{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;display:grid;gap:13px;min-width:0;box-shadow:var(--shadow)}
+.resumo{grid-template-columns:repeat(3,1fr)}
+.resumo div{min-width:0;padding-left:14px}
+.resumo div:first-child{padding-left:0}
+.resumo div:not(:first-child){border-left:1px solid var(--line)}
+.resumo small{text-transform:uppercase;font-size:10.5px;letter-spacing:.06em;font-weight:700}
+.resumo b{display:block;font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:3px 0 1px;font-family:var(--title);font-weight:600}
+small,.mut{color:var(--mut)}
+label{display:grid;gap:5px;font-size:12.5px;color:var(--mut);min-width:0;font-weight:500}
+label[hidden]{display:none!important}
+input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px 12px;min-width:0;width:100%;transition:border-color .15s ease,background .15s ease,transform .1s ease}
+input:focus-visible,select:focus-visible{border-color:var(--acc)}
+button{cursor:pointer;width:auto;font-weight:600;background:var(--bg)}
+@media (hover:hover){button:hover{border-color:var(--acc)}}
+button:active{transform:translateY(1px)}
+button.pri{background:var(--acc);color:var(--accfg);border-color:var(--acc);box-shadow:0 12px 22px -14px color-mix(in srgb,var(--acc) 75%,transparent)}
+button.del{color:var(--bad);background:transparent;border-color:color-mix(in srgb,var(--bad) 32%,var(--line))}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.dois{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grade{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grade[hidden]{display:none!important}
+.grade label{text-align:center;font-weight:700;font-size:11px;letter-spacing:.03em}
+.tamTabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px;padding-bottom:2px}
+.tamTabs button{flex:none;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--mut)}
+.tamTabs button[aria-current]{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.grade input{text-align:center;padding:10px 2px;border-radius:8px}
+.grade input[type=checkbox]{width:18px;height:18px;justify-self:center;accent-color:var(--acc);padding:0}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{background:color-mix(in srgb,var(--acc) 9%,var(--card));border:1px solid color-mix(in srgb,var(--acc) 24%,var(--line));border-radius:999px;padding:4px 11px;font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:600;color:var(--acc)}
+article select{width:auto}
+#msg{color:var(--bad);margin:0}#msg:empty{display:none}
+#lista{display:grid;gap:12px}
+.st-btn{display:flex;align-items:center;gap:9px;width:auto;justify-content:flex-start;background:none;border:none;padding:4px 0;font-weight:700;font-size:14.5px}
+#statusSheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;background:rgba(10,12,22,.52);backdrop-filter:blur(2px)}
+#statusSheet[hidden]{display:none}
+#statusSheet .cartao{background:var(--card);width:100%;max-width:640px;margin:0 auto;border-radius:20px 20px 0 0;padding:18px;padding-bottom:max(18px,env(safe-area-inset-bottom,0px));display:grid;gap:4px;max-height:80vh;overflow-y:auto;border:1px solid var(--line);border-bottom:none;box-shadow:0 -16px 40px -20px rgba(10,12,22,.45)}
+#statusOpcoes button{display:flex;align-items:center;gap:12px;width:100%;justify-content:flex-start;border:none;background:none;padding:11px 6px;font-weight:600;border-radius:var(--radius-sm)}
+#statusOpcoes button[aria-current]{color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+#statusOpcoes button .chk{margin-left:auto;color:var(--acc)}
+.linhast{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.linhast select{width:auto;font-weight:600}
+#rStatus{grid-column:1/-1;margin:0;font-variant-numeric:tabular-nums}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,1fr);align-items:start;font-size:10.5px;background:var(--card);border-top:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-left,0px)) max(8px,env(safe-area-inset-bottom,0px));box-shadow:0 -10px 24px -18px rgba(29,32,54,.35)}
+nav button{background:transparent;border:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px 2px;font-weight:600;min-width:0}
+nav button svg{width:19px;height:19px}
+nav button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+@media (hover:hover){nav button:hover{color:var(--fg)}}
+nav button[aria-current]{color:var(--acc)}
+nav #abaCad{position:relative;margin-top:-22px}
+nav #abaCad .fab{width:50px;height:50px;border-radius:50%;background:var(--acc);color:var(--accfg);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);border:4px solid var(--bg)}
+nav #abaCad .fab svg{width:22px;height:22px}
+nav #abaCad span{color:var(--mut);margin-top:1px}
+nav #abaCad[aria-current] span{color:var(--acc)}
+#telaMaq:not([hidden]){display:grid;gap:16px;min-width:0}
+.rolar{overflow-x:auto;border-radius:var(--radius-sm)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 9px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--bg);font-size:10.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card)}
+tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--line) 20%,transparent)}
+tbody tr:nth-child(even) td:first-child{background:color-mix(in srgb,var(--line) 20%,var(--card))}
+tfoot td{font-weight:700;background:color-mix(in srgb,var(--acc) 7%,transparent)}
+tfoot td:first-child{background:color-mix(in srgb,var(--acc) 7%,var(--card))}
+td.ok{color:var(--ok);font-weight:600}td.baixo{color:var(--bad)}td.z{color:var(--mut)}
+.barra{height:8px;background:var(--line);border-radius:4px;overflow:hidden}.barra i{display:block;height:100%;background:var(--acc);border-radius:4px}.barra.ok i{background:var(--ok)}
+#mqProg{display:grid;gap:10px}
+#telaCli:not([hidden]){display:grid;gap:16px;min-width:0}
+#cliModelos{display:grid;gap:8px}
+#cliModelos .linha{border:1.5px dashed var(--line);border-radius:var(--radius-sm);padding:8px 10px}
+#listaCli{display:grid;gap:10px}
+#listaCli details summary,#listaFunc details summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:8px;font-family:var(--title);font-size:16px}
+#listaCli details summary::-webkit-details-marker,#listaFunc details summary::-webkit-details-marker{display:none}
+#listaCli details summary::after,#listaFunc details summary::after{content:'▾';color:var(--mut);font-family:var(--body)}
+#listaCli details[open] summary::after,#listaFunc details[open] summary::after{content:'▴'}
+textarea{font:inherit;width:100%;min-width:0;color:var(--fg);background:var(--bg);border:1.5px dashed var(--line);border-radius:var(--radius-sm);padding:11px;resize:vertical}
+#zap{color:var(--acc);font-weight:600}
+#telaRecibo:not([hidden]){display:grid;gap:16px;min-width:0}
+#telaLista:not([hidden]){display:grid;gap:16px;min-width:0}
+#porCor{display:grid;gap:7px}#boxCor[hidden],#boxTam[hidden]{display:none!important}
+#porCor div,.tcor{display:flex;justify-content:space-between;gap:10px;border-bottom:1.5px dashed var(--line);padding-bottom:6px;font-variant-numeric:tabular-nums}
+#porCor span,.tcor span{min-width:0;overflow-wrap:anywhere}#porCor b,.tcor b{text-align:right;flex:none}
+#extras{display:grid;gap:6px}#extras:empty{display:none}
+#extras .linha{border:1.5px dashed var(--line);border-radius:var(--radius-sm);padding:8px 10px}
+#cores{display:flex;flex-wrap:wrap;gap:6px;margin-top:-4px}#cores:empty{display:none}
+#cores button{display:flex;align-items:center;gap:6px;padding:6px 11px;font-weight:500;font-size:13px;border-radius:999px}
+#cores i{width:12px;height:12px;border-radius:50%;border:1px solid var(--mut)}
+</style>
+<main>
+<header>
+<div class="topo-row">
+<div><h1>Controle de Produção</h1><small>Ordens da confecção por modelo, cor e tamanho</small></div>
+<div class="conta-box" id="contaBox" hidden>
+<div class="conta-info"><b id="contaNome"></b><span id="contaEmail"></span></div>
+<button type="button" class="mini" id="btnGoogleSair">Sair</button>
+</div>
+</div>
+</header>
+<section id="loginGate" aria-label="Entrar com Google">
+<h2>Entrar na sua conta</h2>
+<p>Faça login com sua conta Google para acessar e sincronizar os dados do projeto <b>djanilson-3f0d0</b> na nuvem.</p>
+<button type="button" class="pri" id="btnGoogleLogin">
+<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
+<span>Entrar com Google</span>
+</button>
+<p id="loginErro" role="alert"></p>
+</section>
+<div id="appConteudo" hidden>
+<nav aria-label="Telas">
+<button type="button" id="abaLista" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><rect x="8.5" y="2" width="7" height="4" rx="1"/><line x1="8" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="13" y2="15"/></svg><span>Ordens</span></button>
+<button type="button" id="abaCli"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6.5 7-6.5s7 2.9 7 6.5"/></svg><span>Clientes</span></button>
+<button type="button" id="abaCad"><span class="fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span><span>Cadastro</span></button>
+<button type="button" id="abaMaq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.3"/><path d="M12 3v2.6M12 18.4V21M21 12h-2.6M5.6 12H3M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8M18.4 18.4l-1.8-1.8M7.4 7.4 5.6 5.6"/></svg><span>Máquinas</span></button>
+<button type="button" id="abaFin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 15.5c0 1.1 1.2 2 2.7 2 1.6 0 2.8-.8 2.8-1.9 0-1.3-1.1-1.7-2.7-2.1-1.6-.4-2.6-.9-2.6-2.1 0-1 1.1-1.8 2.6-1.8 1.3 0 2.4.6 2.6 1.6"/></svg><span>Financeiro</span></button>
+</nav>
+<div id="telaLista">
+<section class="box resumo" aria-label="Resumo">
+<div><small>Em produção</small><b id="rProd">0</b><small>peças</small></div>
+<div><small>Prontas</small><b id="rPronto">0</b><small>peças</small></div>
+<div><small>Valor total</small><b id="rValor">R$ 0,00</b></div>
+<small id="rStatus"></small>
+</section>
+<section class="box" id="boxCor" hidden><h2>Total por cor</h2><small>Soma de todas as ordens exibidas</small><div id="porCor"></div></section>
+<section class="box" id="boxTam" hidden><h2>Total por tamanho</h2><small>Soma de todas as ordens exibidas</small><div id="porTam" style="display:grid;gap:6px;text-align:center;font-variant-numeric:tabular-nums"></div></section>
+<div class="dois"><label>Buscar por cliente, referência ou cor<input id="busca" type="search"></label><label>Status<select id="fStatus"></select></label></div>
+<p id="aviso" class="mut">Carregando ordens…</p>
+<div id="lista"></div>
+</div>
+<form id="f" novalidate hidden>
+<h2 id="ftitulo">Nova ordem</h2>
+<label>Nome do cliente<input id="cliente" placeholder="Ex.: Loja da Maria" maxlength="80" list="dlClientes" autocomplete="off"></label><datalist id="dlClientes"></datalist>
+<div class="dois">
+<label>Referência<input id="modelo" placeholder="Ex.: Camiseta 102" maxlength="80" list="dlModelos" autocomplete="off"></label><datalist id="dlModelos"></datalist>
+<label>Data<input id="data" type="date"></label>
+</div>
+<div class="dois">
+<label>Cor<input id="cor" placeholder="Digite: az, ver, pre…" maxlength="40" autocomplete="off"></label>
+<label>Valor por peça (R$)<input id="valor" inputmode="decimal" placeholder="0,00"></label>
+</div>
+<div id="cores" role="group" aria-label="Sugestões de cor"></div>
+<div><small>Quantidade por tamanho</small><div id="grade" style="display:grid;gap:6px"></div></div>
+<button type="button" id="addCor">+ Adicionar outra cor</button>
+<div id="extras" aria-label="Cores já adicionadas"></div>
+<div class="linha"><span id="previa" class="mut">0 peças · R$ 0,00</span>
+<span><button type="button" id="cancelar" hidden>Cancelar</button> <button class="pri" id="salvar">Salvar ordem</button></span></div>
+<p id="msg" role="alert"></p>
+</form>
+<div id="telaMaq" hidden>
+<section class="box">
+<h2>Produção por máquina</h2>
+<label>Dia<input id="mqDia" type="date"></label>
+<label>Máquina ou costureira<input id="mqSel" list="mqNomes" maxlength="40" autocomplete="off" placeholder="Ex.: Máquina 1"></label><datalist id="mqNomes"></datalist>
+<label>Cliente (opcional)<input id="mqCliente" list="dlClientesMq" maxlength="80" autocomplete="off" placeholder="Para atualizar o pedido automaticamente"></label><datalist id="dlClientesMq"></datalist>
+<label>Referência<input id="mqRef" list="dlModelosMq" maxlength="80" placeholder="Ex.: Camiseta 102" autocomplete="off"></label><datalist id="dlModelosMq"></datalist>
+<div class="dois"><label>Cor<input id="mqCor" list="mqCores" maxlength="40" autocomplete="off" placeholder="Ex.: Azul marinho"></label><label>Tamanho<select id="mqTam"></select></label></div><datalist id="mqCores"></datalist>
+<div class="tamTabs" id="mqModoAbas"><button type="button" data-modo="hora">Hora</button><button type="button" data-modo="dia">Dia</button></div>
+<div class="dois"><label id="mqHoraWrap">Hora<select id="mqHora"></select></label><label>Peças feitas<input id="mqQtd" inputmode="numeric" placeholder="0"></label></div>
+<small class="mut">Preenchendo Cliente, Referência, Cor e Tamanho, a produção atualiza um pedido automaticamente na aba Ordens.</small>
+<button type="button" class="pri" id="mqSalvar">Registrar produção</button>
+<p id="mqMsg" class="mut" role="status" style="margin:0"></p>
+</section>
+<section class="box"><h2>Metas por máquina</h2>
+<div class="dois"><label>Meta por hora (peças)<input id="mtHora" inputmode="numeric" placeholder="0"></label><label>Meta diária (peças)<input id="mtDia" inputmode="numeric" placeholder="0"></label></div>
+<button type="button" id="mtSalvar">Salvar metas</button>
+<p id="mtMsg" class="mut" role="status" style="margin:0"></p>
+<div id="mqProg"></div>
+</section>
+<section class="box"><h2>Produção por período</h2>
+<div class="tamTabs" id="maqAbas"><button type="button" data-aba="hora">Hora</button><button type="button" data-aba="dia">Dia</button></div>
+<div id="maqPainelHora"><div class="rolar" id="mqHoras"></div><div id="mqLista" style="display:grid;gap:6px"></div></div>
+<div id="maqPainelDia" hidden><small class="mut">Últimos 7 dias</small><div class="rolar" id="mqDias"></div></div>
+</section>
+<section class="box"><h2>Cor e tamanho no dia</h2><div class="rolar" id="mqCT"></div></section>
+</div>
+<div id="telaCli" hidden>
+<section class="box">
+<h2 id="cliTitulo">Novo cliente</h2>
+<label>Nome do cliente<input id="cliNome" maxlength="80" placeholder="Ex.: Loja da Maria"></label>
+<label>Telefone (opcional)<input id="cliTel" maxlength="20" placeholder="(00) 00000-0000" inputmode="tel"></label>
+<div><small>Tamanhos que este cliente compra</small><div id="cliTamGrade" style="display:grid;gap:6px"></div></div>
+<h2 style="font-size:15px">Modelos deste cliente</h2>
+<div class="dois">
+<label>Referência<input id="cliRef" maxlength="80" placeholder="Ex.: Camiseta 102"></label>
+<label>Valor por peça (R$)<input id="cliPreco" inputmode="decimal" placeholder="0,00"></label>
+</div>
+<button type="button" id="cliAddModelo">+ Adicionar modelo</button>
+<div id="cliModelos"></div>
+<div class="linha"><button type="button" id="cliCancelar" hidden>Cancelar</button><button class="pri" id="cliSalvar">Salvar cliente</button></div>
+<p id="cliMsg" role="alert" style="color:var(--bad);margin:0"></p
