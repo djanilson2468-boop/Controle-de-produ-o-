@@ -1615,6 +1615,14 @@ function abrirAcaoSheet(){$('acaoSheet').hidden=false}
 function fecharAcaoSheet(){$('acaoSheet').hidden=true}
 function fecharPedidoAcoesSheet(){$('pedidoAcoesSheet').hidden=true}
 
+function editarPedido(l){
+  const its=itens(l);
+  editando=l.id;$('cliente').value=l.cliente||'';$('data').value=l.data||'';$('vencimento').value=l.vencimento||'';$('entrega').value=l.entrega||'';$('obsPedido').value=l.obs||'';
+  $('desconto').value=l.desconto?String(l.desconto).replace('.',','):'';
+  $('custo').value=l.custo?String(l.custo).replace('.',','):'';
+  extras=its.slice(0,-1);carregar(its.at(-1));mostrarExtras();$('msg').textContent='';
+  $('ftitulo').textContent='Editar ordem';$('cancelar').hidden=false;previa();tela(true);
+}
 function abrirPedidoAcoesSheet(l){
  const numPed=l.criado?String(l.criado).slice(-4):'';
  $('pedidoAcoesTitulo').textContent=numPed?`Pedido #${numPed}`:'Opções do pedido';
@@ -1651,15 +1659,7 @@ function abrirPedidoAcoesSheet(l){
 
  const btnEd=el('button');btnEd.type='button';
  btnEd.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>Editar pedido completo</span>';
- btnEd.onclick=()=>{
-  fecharPedidoAcoesSheet();
-  const its=itens(l);
-  editando=l.id;$('cliente').value=l.cliente||'';$('data').value=l.data||'';$('vencimento').value=l.vencimento||'';$('entrega').value=l.entrega||'';$('obsPedido').value=l.obs||'';
-  $('desconto').value=l.desconto?String(l.desconto).replace('.',','):'';
-  $('custo').value=l.custo?String(l.custo).replace('.',','):'';
-  extras=its.slice(0,-1);carregar(its.at(-1));mostrarExtras();$('msg').textContent='';
-  $('ftitulo').textContent='Editar ordem';$('cancelar').hidden=false;previa();tela(true);
- };
+ btnEd.onclick=()=>{fecharPedidoAcoesSheet();editarPedido(l)};
 
  const btnDel=el('button',null,'del');btnDel.type='button';
  btnDel.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg><span>${apagando===l.id?'Confirmar exclusão do pedido':'Excluir pedido'}</span>`;
@@ -3644,56 +3644,111 @@ function initApp(){
   try{await pixDoc.set(d);pix=d;montarRecibo();$('pmsg').textContent='Dados Pix salvos.'}catch(e){$('pmsg').textContent='Não foi possível salvar. Tente de novo.'}
  };
 
- /* Botão voltar do celular: fecha a tela ou janela de cima, uma por vez */
+ /* Histórico: o voltar do celular vai para a página anterior, e atualizar mantém a página */
  {
   const visivel=id=>!$(id).hidden;
-  const camadas=()=>{
-   const c=[];
-   if(document.body.classList.contains('deslogado'))return c;
-   const recibo=visivel('telaRecibo'),lista=visivel('telaLista'),form=visivel('f');
-   if(pedAbertoId&&(lista||recibo||(form&&editando)))c.push(()=>{pedAbertoId=null;apagando=null;render()});
-   if(recibo)c.push(()=>$('voltar').click());
-   else if(form)c.push(()=>{if(editando)$('cancelar').click();else tela(false)});
-   else if(!lista)c.push(()=>$('abaLista').click());
-   if(visivel('telaCli')&&cliSelecionadoNome)c.push(()=>{fecharCliDetalhe();renderCli()});
-   if(visivel('relatorioFinSheet'))c.push(fecharRelatorioFin);
-   if(visivel('acaoSheet'))c.push(fecharAcaoSheet);
-   if(visivel('pedidoAcoesSheet'))c.push(fecharPedidoAcoesSheet);
-   if(visivel('statusSheet'))c.push(fecharStatusSheet);
-   if(visivel('pagtoSheet'))c.push(fecharPagtoSheet);
-   return c;
-  };
-  // Entradas do histórico: 0 = saída, 1 = tela Ordens, 2 em diante = telas e janelas abertas.
-  // "solto" = só cria entradas depois de um toque (exigência do navegador).
-  let nivel=history.state?.nivel||0,ajustando=false,solto=true,tempoAviso;
   const logado=()=>!document.body.classList.contains('deslogado');
-  const total=()=>logado()?camadas().length+1:0;
+  const JANELAS=['pagtoSheet','statusSheet','pedidoAcoesSheet','acaoSheet','relatorioFinSheet'];
+
+  // o que está na tela agora
+  const vista=()=>{
+   const t=visivel('telaRecibo')?'recibo':visivel('f')?'f':visivel('telaLista')?'lista':
+    ['maq','cli','func','desp','fin'].find(x=>visivel('tela'+x[0].toUpperCase()+x.slice(1)))||'lista';
+   const j=JANELAS.find(visivel)||null;
+   const ped=t==='lista'||t==='recibo'||(t==='f'&&editando)?pedAbertoId:null;
+   return {t,ped,j,
+    cli:t==='cli'?cliSelecionadoNome:null,
+    rec:t==='recibo'?reciboId:null,
+    ed:t==='f'?editando:null,
+    aba:ped?pedTabAtiva.get(ped)||null:null,
+    cliTab:cliDetalheTab,rel:abaRelFin};
+  };
+  const chave=v=>JSON.stringify([v.t,v.ped,v.cli,v.rec,v.ed,v.j]);
+
+  // mostra uma página guardada no histórico
+  const aplicar=v=>{
+   fecharPagtoSheet();fecharStatusSheet();fecharPedidoAcoesSheet();fecharAcaoSheet();fecharRelatorioFin();
+   if(visivel('f')&&editando&&v.ed!==editando)limpar();
+   apagando=null;
+   if(v.ped&&v.aba)pedTabAtiva.set(v.ped,v.aba);
+   if(v.t==='lista'){pedAbertoId=v.ped;tela(false);render()}
+   else if(v.t==='recibo'){pedAbertoId=v.ped;render();abrirRecibo(v.rec)}
+   else if(v.t==='f'){
+    const l=v.ed&&lotes.find(x=>x.id===v.ed);
+    if(l&&editando!==v.ed)editarPedido(l);else tela(true);
+    pedAbertoId=v.ped;
+   }else if(v.t==='cli'){
+    if(v.cli)abrirClienteDetalhe(v.cli,v.cliTab||'itens');else{fecharCliDetalhe();tela('cli')}
+    renderCli();
+   }else tela(v.t);
+   if(v.j==='relatorioFinSheet')abrirRelatorioFin(v.rel);
+  };
+
+  // Primeira entrada (sem estado) = saída. As demais guardam a página e a chave da anterior.
+  // "solto" = só cria entradas depois de um toque (exigência do navegador).
+  let solto=true,ajustando=false,peloMenu=false,restaurando=!!history.state?.v,tempoAviso;
   const aviso=document.createElement('div');
   aviso.id='avisoSair';aviso.setAttribute('role','status');aviso.hidden=true;
   aviso.textContent='Toque em voltar mais uma vez para sair';
   document.body.appendChild(aviso);
+
   const sincronizar=()=>{
-   if(ajustando)return;
-   const n=total();
-   while(!solto&&nivel<n)history.pushState({nivel:++nivel},'');
-   // fechou pelo botão da própria tela: descarta as entradas que sobraram
-   if(n<nivel){ajustando=true;history.go(n-nivel)}
+   const st=history.state;
+   if(restaurando||ajustando||!st?.v||!logado())return;
+   const v=vista(),k=chave(v),kAtual=chave(st.v);
+   if(k===kAtual){history.replaceState({v,ant:st.ant},'');return}
+   if(solto)return;
+   const tinhaJanela=st.v.j&&st.v.j!=='relatorioFinSheet';
+   // fechou pelo botão da própria tela: volta no histórico em vez de empilhar
+   if(k===st.ant&&!peloMenu){ajustando=true;history.back()}
+   // uma janela deu lugar a outra página: a janela sai do histórico
+   else if(tinhaJanela)history.replaceState({v,ant:st.ant},'');
+   else history.pushState({v,ant:kAtual},'');
+   peloMenu=false;
   };
+
   addEventListener('popstate',()=>{
-   const peloApp=ajustando;ajustando=false;
-   nivel=history.state?.nivel||0;
-   if(!peloApp){
-    for(let i=0;i<8;i++){const c=camadas();if(!c.length||c.length<nivel)break;c.pop()()}
-    if(nivel===0&&logado()){
+   restaurando=false;aviso.hidden=true;
+   const st=history.state;
+   if(ajustando){ajustando=false;sincronizar();return}
+   if(!st?.v){
+    if(logado()){
      solto=true;aviso.hidden=false;
      clearTimeout(tempoAviso);tempoAviso=setTimeout(()=>{aviso.hidden=true},2500);
     }
+    return;
    }
-   sincronizar();
+   if(!logado())return;
+   const id=st.v.rec||st.v.ed||st.v.ped;
+   // pedido que já foi excluído: pula para a página anterior
+   if(id&&lotes.length&&!lotes.some(x=>x.id===id)){history.back();return}
+   aplicar(st.v);
   });
-  addEventListener('click',()=>{solto=false;aviso.hidden=true;setTimeout(sincronizar)},true);
+
+  addEventListener('click',e=>{
+   restaurando=false;
+   if(e.target.closest?.('#btnGoogleSair')){history.replaceState(null,'');return}
+   solto=false;aviso.hidden=true;
+   peloMenu=!!e.target.closest?.('nav.abas,#tabCadCli,#tabCadFunc,#tabCadDesp,#lstResumo');
+   if(logado()&&!history.state?.v){const v=vista();history.pushState({v,ant:null},'')}
+   setTimeout(sincronizar);
+  },true);
   new MutationObserver(sincronizar).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']});
-  sincronizar();
+  $('voltar').onclick=()=>history.state?.ant?history.back():tela(false);
+
+  // depois de atualizar: espera o login e os dados e reabre a mesma página
+  if(restaurando){
+   const v=history.state.v,id=v.rec||v.ed||v.ped,inicio=Date.now();
+   const tentar=()=>{
+    if(!restaurando)return;
+    const tarde=Date.now()-inicio>10000;
+    const pronto=logado()&&(!id||lotes.some(x=>x.id===id))&&(!v.cli||clientes.length||lotes.length);
+    if(pronto||(tarde&&logado())){aplicar(v);restaurando=false}
+    else if(tarde)restaurando=false;
+    else setTimeout(tentar,100);
+   };
+   tentar();
+  }
  }
 
  /* Conta / Login */
