@@ -920,6 +920,26 @@ body.deslogado main>:not(#loginGate){display:none!important}
 main:has(#telaCli[hidden]):has(#telaFunc[hidden]):has(#telaDesp[hidden]) #contaBox{display:none!important}
 #avisoSair{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:90;width:max-content;max-width:90vw;background:#2b2d36;color:#fff;border:1px solid #4a4d5a;border-radius:999px;padding:11px 18px;font-size:14px;text-align:center}
 #avisoSair[hidden]{display:none}
+/* Animações (desligadas se o aparelho pedir menos movimento) */
+@media (prefers-reduced-motion:no-preference){
+  @keyframes aparece{from{opacity:0}}
+  @keyframes sobe{from{opacity:0;transform:translateY(14px)}}
+  @keyframes entraDireita{from{opacity:.4;transform:translateX(100%)}}
+  @keyframes sobeFolha{from{transform:translateY(100%)}}
+  /* troca de telas (em Ordens só esmaece, para não deslocar o pedido em tela cheia) */
+  #telaLista:not([hidden]){animation:aparece .25s ease-out}
+  #f:not([hidden]),#telaMaq:not([hidden]),#telaCli:not([hidden]),#telaFunc:not([hidden]),#telaDesp:not([hidden]),#telaFin:not([hidden]),#telaRecibo:not([hidden]),#cliDetalheView:not([hidden]),#loginGate:not(.verificando):not([hidden]){animation:sobe .28s ease-out}
+  /* pedido aberto */
+  #lista.cheia{animation:entraDireita .26s cubic-bezier(.2,.8,.2,1)}
+  /* janelas sobem de baixo */
+  #acaoSheet:not([hidden]),#pedidoAcoesSheet:not([hidden]),#statusSheet:not([hidden]),#pagtoSheet:not([hidden]),#relatorioFinSheet:not([hidden]){animation:aparece .2s ease-out}
+  #acaoSheet:not([hidden])>*,#pedidoAcoesSheet:not([hidden])>*,#statusSheet:not([hidden])>*,#pagtoSheet:not([hidden])>*,#relatorioFinSheet:not([hidden])>*{animation:sobeFolha .28s cubic-bezier(.2,.8,.2,1)}
+  #avisoSair:not([hidden]){animation:aparece .2s ease-out}
+  /* resposta ao toque */
+  button.lst-item,.lst-card,.cli-card-item,button.fin-card,nav.abas button svg{transition:transform .15s ease}
+  button.lst-item:active,.cli-card-item:active,button.fin-card:active{transform:scale(.97)}
+  nav.abas button:active svg{transform:scale(.85)}
+}
 </style>
 </head>
 <body class="deslogado">
