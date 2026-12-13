@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Controle de Produção</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#4338ca">
+<meta name="theme-color" content="#f3f1fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e101c" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -3752,6 +3753,19 @@ function initApp(){
     else setTimeout(tentar,100);
    };
    tentar();
+  }
+ }
+
+ /* Atalhos do ícone do app (segurar o ícone) */
+ {
+  const ir=new URLSearchParams(location.search).get('ir');
+  if(ir){
+   history.replaceState(history.state,'',location.pathname);
+   const inicio=Date.now(),abrir=()=>{
+    if(document.body.classList.contains('deslogado')){if(Date.now()-inicio<10000)setTimeout(abrir,100);return}
+    if(ir==='nova'){limpar();tela(true)}else if(ir==='fin'||ir==='maq')tela(ir);
+   };
+   abrir();
   }
  }
 
