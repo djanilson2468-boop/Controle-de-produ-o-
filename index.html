@@ -918,6 +918,8 @@ body.deslogado main>:not(#loginGate){display:none!important}
 #aviso:empty{display:none}
 #lista>.lst-dia:first-child{margin-top:0}
 main:has(#telaCli[hidden]):has(#telaFunc[hidden]):has(#telaDesp[hidden]) #contaBox{display:none!important}
+#avisoSair{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:90;width:max-content;max-width:90vw;background:#2b2d36;color:#fff;border:1px solid #4a4d5a;border-radius:999px;padding:11px 18px;font-size:14px;text-align:center}
+#avisoSair[hidden]{display:none}
 </style>
 </head>
 <body class="deslogado">
@@ -3641,20 +3643,35 @@ function initApp(){
    if(visivel('pagtoSheet'))c.push(fecharPagtoSheet);
    return c;
   };
-  let nivel=history.state?.nivel||0,ajustando=false;
+  // Entradas do histórico: 0 = saída, 1 = tela Ordens, 2 em diante = telas e janelas abertas.
+  // "solto" = só cria entradas depois de um toque (exigência do navegador).
+  let nivel=history.state?.nivel||0,ajustando=false,solto=true,tempoAviso;
+  const logado=()=>!document.body.classList.contains('deslogado');
+  const total=()=>logado()?camadas().length+1:0;
+  const aviso=document.createElement('div');
+  aviso.id='avisoSair';aviso.setAttribute('role','status');aviso.hidden=true;
+  aviso.textContent='Toque em voltar mais uma vez para sair';
+  document.body.appendChild(aviso);
   const sincronizar=()=>{
    if(ajustando)return;
-   const n=camadas().length;
-   while(nivel<n)history.pushState({nivel:++nivel},'');
+   const n=total();
+   while(!solto&&nivel<n)history.pushState({nivel:++nivel},'');
    // fechou pelo botão da própria tela: descarta as entradas que sobraram
    if(n<nivel){ajustando=true;history.go(n-nivel)}
   };
   addEventListener('popstate',()=>{
    const peloApp=ajustando;ajustando=false;
    nivel=history.state?.nivel||0;
-   if(!peloApp)for(let i=0;i<8;i++){const c=camadas();if(c.length<=nivel)break;c.pop()()}
+   if(!peloApp){
+    for(let i=0;i<8;i++){const c=camadas();if(!c.length||c.length<nivel)break;c.pop()()}
+    if(nivel===0&&logado()){
+     solto=true;aviso.hidden=false;
+     clearTimeout(tempoAviso);tempoAviso=setTimeout(()=>{aviso.hidden=true},2500);
+    }
+   }
    sincronizar();
   });
+  addEventListener('click',()=>{solto=false;aviso.hidden=true;setTimeout(sincronizar)},true);
   new MutationObserver(sincronizar).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden','class']});
   sincronizar();
  }
