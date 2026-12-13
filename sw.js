@@ -1,37 +1,14 @@
-const CACHE_NAME = 'producao-pwa-v1';
-const ASSETS_TO_CACHE = [
-  './',
-  './index.html',
-  './manifest.json'
-];
-
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
-      )
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        const cloned = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, cloned));
-        return response;
-      })
-      .catch(() => caches.match(event.request))
+// Sempre busca a versão mais nova na internet; a cópia guardada só é usada sem conexão.
+const CACHE='producao-v1';
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{
+  const r=e.request;
+  if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+  e.respondWith(
+    fetch(r,{cache:'no-cache'}).then(resposta=>{
+      if(resposta.ok){const copia=resposta.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(r,copia)))}
+      return resposta;
+    }).catch(async()=>(await caches.match(r,{ignoreSearch:true}))||Response.error())
   );
 });
