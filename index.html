@@ -1011,7 +1011,7 @@ html:has(#mqDiaPop[open]),html:has(#mqDiaPop[open]) body,html:has(#mqCliPop[open
 #mqCliLista button:last-child{border-bottom:0}
 #mqCliLista button[aria-current]{color:var(--ok);font-weight:700}
 #mqCliLista button[aria-current]::after{content:"✓"}
-#mqCliLista .inicial{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:700;font-size:.95rem}
+#mqCliLista .inicial{flex:none;display:grid;place-items:center;width:44px;height:44px;object-fit:cover;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:700;font-size:.95rem}
 #mqCliPop .rodape{position:sticky;bottom:0;padding:12px 18px 16px;background:var(--card);border-top:1px solid var(--line)}
 #mqCliFechar{width:100%}
 </style>
@@ -1226,6 +1226,8 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
     <section class="box" id="cliFormBox">
       <h2 id="cliTitulo">Novo cliente</h2>
       <label>Nome do cliente<input id="cliNome" maxlength="80" placeholder="Ex.: Loja da Maria"></label>
+      <label>Foto ou logo (opcional)<input id="cliFoto" type="file" accept="image/*"></label>
+      <div class="linha" id="cliFotoBox" hidden><img id="cliFotoVer" alt="Foto do cliente" style="width:72px;height:72px;border-radius:50%;object-fit:cover"><button type="button" id="cliFotoTirar">Remover foto</button></div>
       <label>Telefone (opcional)<input id="cliTel" maxlength="20" placeholder="(00) 00000-0000" inputmode="tel"></label>
       <div><small>Tamanhos que este cliente compra</small><div id="cliTamGrade" style="display:grid;gap:6px"></div></div>
       <h2 style="font-size:15px">Modelos deste cliente</h2>
@@ -1824,7 +1826,7 @@ function abrirClienteAcoesSheet(c,ordensCli,pedidoAbertoPag){
   btnEd.onclick=()=>{
    fecharPedidoAcoesSheet();
    fecharCliDetalhe();
-   editandoCli=c.id;$('cliNome').value=c.nome;$('cliTel').value=c.tel||'';marcarTamCli(c.tamanhos);modelos=(c.modelos||[]).map(m=>({...m}));mostrarModelos();
+   editandoCli=c.id;mostrarFotoCli(c.foto);$('cliNome').value=c.nome;$('cliTel').value=c.tel||'';marcarTamCli(c.tamanhos);modelos=(c.modelos||[]).map(m=>({...m}));mostrarModelos();
    $('cliTitulo').textContent='Editar cliente';$('cliCancelar').hidden=false;$('cliMsg').textContent='';limparModeloForm();
    renderCli();
    $('cliFormBox').scrollIntoView();
@@ -3153,7 +3155,26 @@ function mostrarModelos(){
   d.append(x);return d;
  }));
 }
+/* Foto do cliente: recortada em quadrado e reduzida para caber no cadastro */
+let fotoCli='';
+function mostrarFotoCli(f){
+ fotoCli=typeof f==='string'&&f.startsWith('data:image/')?f:'';
+ $('cliFoto').value='';$('cliFotoBox').hidden=!fotoCli;
+ if(fotoCli)$('cliFotoVer').src=fotoCli;else $('cliFotoVer').removeAttribute('src');
+}
+async function reduzirFoto(arquivo){
+ const url=URL.createObjectURL(arquivo);
+ try{
+  const img=new Image();img.src=url;await img.decode();
+  const lado=Math.min(img.naturalWidth,img.naturalHeight),tela=document.createElement('canvas');
+  tela.width=tela.height=160;
+  const g=tela.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,160,160);
+  g.drawImage(img,(img.naturalWidth-lado)/2,(img.naturalHeight-lado)/2,lado,lado,0,0,160,160);
+  return tela.toDataURL('image/jpeg',.8);
+ }finally{URL.revokeObjectURL(url)}
+}
 function limparCli(){
+ mostrarFotoCli('');
  editandoCli=null;modelos=[];mostrarModelos();$('cliNome').value='';$('cliTel').value='';desmarcarTamCli();limparModeloForm();
  $('cliTitulo').textContent='Novo cliente';$('cliCancelar').hidden=true;$('cliMsg').textContent='';
 }
@@ -3374,7 +3395,12 @@ function listarClientesMq(){
  const nomes=clientes.map(c=>String(c.nome||'').trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const item=(texto,valor)=>{
   const b=el('button',texto);b.type='button';
-  if(valor){const i=el('span',valor.charAt(0).toUpperCase(),'inicial');i.setAttribute('aria-hidden','true');b.prepend(i)}
+  if(valor){
+   const foto=clientes.find(c=>norm(c.nome)===norm(valor))?.foto,temFoto=typeof foto==='string'&&foto.startsWith('data:image/');
+   const i=el(temFoto?'img':'span',null,'inicial');i.setAttribute('aria-hidden','true');
+   if(temFoto){i.src=foto;i.alt=''}else i.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>';
+   b.prepend(i);
+  }
   if(norm(valor)===atual)b.setAttribute('aria-current','true');
   b.onclick=()=>{
    const c=$('mqCliente');c.value=valor;
@@ -3735,6 +3761,14 @@ function initApp(){
   limparModeloForm();mostrarModelos();$('cliMsg').textContent='';$('cliRef')?.focus?.();
  };
  $('cliCancelar').onclick=limparCli;
+ $('cliFotoTirar').onclick=()=>mostrarFotoCli('');
+ $('cliFoto').onchange=async()=>{
+  const a=$('cliFoto').files[0];if(!a)return;
+  $('cliSalvar').disabled=true;
+  try{mostrarFotoCli(await reduzirFoto(a));$('cliMsg').textContent=''}
+  catch(e){mostrarFotoCli(fotoCli);$('cliMsg').textContent='Não foi possível usar essa imagem. Escolha outra.'}
+  $('cliSalvar').disabled=false;
+ };
  $('cliNovo').onclick=()=>{fecharCliDetalhe();limparCli();$('cliFormBox').scrollIntoView();$('cliNome')?.focus?.()};
  $('cliBusca').oninput=renderCli;
  $('cliSalvar').onclick=async()=>{
@@ -3745,12 +3779,12 @@ function initApp(){
   $('cliSalvar').disabled=true;
   try{
    if(demoAtivo||!cliCol){
-    const payload={nome,tel,modelos:[...modelos],tamanhos:lerTamCli()};
+    const payload={nome,tel,modelos:[...modelos],tamanhos:lerTamCli(),foto:fotoCli};
     if(editandoCli)clientes=clientes.map(c=>c.id===editandoCli?{...c,...payload}:c);
     else clientes=[{...payload,id:'demo-c-'+Date.now()},...clientes];
     m.textContent='';limparCli();renderCli();sugerirClienteModelo();sugerirClienteModeloMq();atualizarGradeTamMq();$('cliSalvar').disabled=false;return;
    }
-   await (editandoCli?cliCol.doc(editandoCli):cliCol.doc()).set({nome,tel,modelos,tamanhos:lerTamCli()});
+   await (editandoCli?cliCol.doc(editandoCli):cliCol.doc()).set({nome,tel,modelos,tamanhos:lerTamCli(),foto:fotoCli});
    m.textContent='';limparCli();
   }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
   $('cliSalvar').disabled=false;
