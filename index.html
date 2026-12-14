@@ -1137,9 +1137,8 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
       <h2>Produção por máquina</h2>
       <div class="dois">
         <label>Data<input id="mqDia" type="date"></label>
-        <label>Máquina ou costureira<input id="mqSel" list="mqNomes" maxlength="40" autocomplete="off" placeholder="Ex.: Reta 01"></label>
+        <label>Produção<input type="text" value="Geral" readonly aria-readonly="true"></label>
       </div>
-      <datalist id="mqNomes"></datalist>
       <div class="dois">
         <label>Cliente (opcional)<input id="mqCliente" list="dlClientesMq" maxlength="80" autocomplete="off" placeholder="Vincular pedido"></label>
         <label>Referência<input id="mqRef" list="dlModelosMq" maxlength="80" placeholder="Ex.: Camiseta 102" autocomplete="off"></label>
@@ -3040,12 +3039,11 @@ function tabela(cab,linhas,rodape){
  if(rodape){const f=el('tfoot'),tr=el('tr');rodape.forEach(c=>tr.append(el('td',String(c))));f.append(tr);t.append(f)}
  return t;
 }
-const maqNomes=()=>[...new Set([...maqs,...regs.map(r=>r.maquina)])].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+const maqNomes=()=>['Geral'];
 function renderMaq(){
  const dia=String($('mqDia').value||'')||hoje(),nomes=maqNomes();
- $('mqNomes').replaceChildren(...nomes.map(n=>new Option(n)));
  sugerirCorMq();
- const doDia=regs.filter(r=>r.data===dia),ms=[...new Set(doDia.map(r=>r.maquina))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const doDia=regs.filter(r=>r.data===dia).map(r=>({...r,maquina:'Geral'})),ms=['Geral'];
  const horas=[...new Set(doDia.filter(r=>r.hora!=null).map(r=>r.hora))].sort((a,b)=>a-b),temDia=doDia.some(r=>r.hora==null);
  const linhasHora=[...horas,...(temDia?['dia']:[])];
  const q=(f)=>doDia.filter(f).reduce((a,r)=>a+r.qtd,0);
@@ -3064,8 +3062,8 @@ function renderMaq(){
   const l=el('div',null,'linha');l.append(el('span',m),el('b',`${v} de ${metas.dia} (${pc}%)${v>=metas.dia?' ✓':''}`));
   const b=el('div',null,'barra'+(v>=metas.dia?' ok':''));b.setAttribute('role','progressbar');b.setAttribute('aria-label',`Meta diária de ${m}`);b.setAttribute('aria-valuenow',String(Math.min(pc,100)));const i=el('i');i.style.width=Math.min(pc,100)+'%';b.append(i);
   d.append(l,b);return d}):[el('p','Defina a meta diária para acompanhar o andamento de cada máquina neste dia.','mut')]));
- const dias=[0,1,2,3,4,5,6].map(i=>somaDias(dia,i-6)),sem=regs.filter(r=>dias.includes(r.data));
- const mw=[...new Set(sem.map(r=>r.maquina))].sort((a,b)=>a.localeCompare(b,'pt-BR')),qs=(f)=>sem.filter(f).reduce((a,r)=>a+r.qtd,0);
+ const dias=[0,1,2,3,4,5,6].map(i=>somaDias(dia,i-6)),sem=regs.filter(r=>dias.includes(r.data)).map(r=>({...r,maquina:'Geral'}));
+ const mw=['Geral'],qs=(f)=>sem.filter(f).reduce((a,r)=>a+r.qtd,0);
  $('mqDias').replaceChildren(sem.length?tabela(['Dia',...mw,'Total'],dias.map(d=>[br(d),...mw.map(m=>marca(qs(r=>r.data===d&&r.maquina===m),metas.dia)),qs(r=>r.data===d)]),['Total',...mw.map(m=>qs(r=>r.maquina===m)),qs(()=>true)]):el('p','Nenhuma produção nos últimos 7 dias.','mut'));
 }
 
@@ -3582,9 +3580,8 @@ function initApp(){
   try{await metaDoc.set({hora:h,dia:d});metas={hora:h,dia:d};m.textContent='Metas salvas.';renderMaq()}catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
  };
  $('mqSalvar').onclick=async()=>{
-  const m=$('mqMsg'),maquina=(()=>{const v=String($('mqSel').value||'').trim().replace(/\s+/g,' ');return maqNomes().find(x=>norm(x)===norm(v))||v})(),data=String($('mqDia').value||'');
+  const m=$('mqMsg'),maquina='Geral',data=String($('mqDia').value||'');
   const listaItens=mqItensLer();
-  if(!maquina)return m.textContent='Informe a máquina ou costureira.';
   if(!data)return m.textContent='Informe o dia.';
   if(!listaItens.length||!listaItens.every(mqValido))return m.textContent='Em cada cor, informe o nome e quantidades inteiras em pelo menos um tamanho.';
   $('mqSalvar').disabled=true;
