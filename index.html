@@ -3049,8 +3049,8 @@ function tabela(cab,linhas,rodape){
 const maqNomes=()=>['Geral'];
 /* Produção do dia escolhido na aba Dia (não muda a data do lançamento) */
 let verDia='';
-/* Ex.: quinta, 10/12 */
-const dataLonga=d=>`${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','')}, ${br(d)}`;
+/* Ex.: qui, 10/12 */
+const dataLonga=d=>`${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')}, ${br(d)}`;
 function mostrarDiaEscolhido(){
  const datas=[...new Set(regs.map(r=>r.data))].filter(Boolean).sort().reverse();
  $('mqVerDia').replaceChildren(new Option(datas.length?'Escolha uma data':'Nenhuma data com produção',''),
