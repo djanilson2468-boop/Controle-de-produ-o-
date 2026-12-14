@@ -995,6 +995,32 @@ main:has(#telaCli[hidden]):has(#telaFunc[hidden]):has(#telaDesp[hidden]) #contaB
   }
 }
 </style>
+<style id="repaginacao-industrial">
+:root{--bg:#eef2f5;--card:#fff;--fg:#172b3a;--mut:#647887;--line:#d7e0e6;--acc:#176b87;--acc2:#2389a8;--acc3:#e18a35;--accfg:#fff;--warn:#b96c16;--teal:#087e8b;--orange:#c76b22;--bad:#c2413b;--ok:#16815d;--radius:18px;--radius-sm:12px;--shadow:0 5px 18px -9px rgba(18,48,65,.24),0 2px 5px rgba(18,48,65,.05);--title:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+:root[data-theme="light"]{color-scheme:light;--bg:#eef2f5;--card:#fff;--fg:#172b3a;--mut:#647887;--line:#d7e0e6;--acc:#176b87;--acc2:#2389a8;--acc3:#e18a35;--accfg:#fff;--bad:#c2413b;--ok:#16815d;--warn:#b96c16;--teal:#087e8b;--orange:#c76b22;--shadow:0 5px 18px -9px rgba(18,48,65,.24),0 2px 5px rgba(18,48,65,.05)}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101a22;--card:#192833;--fg:#edf4f7;--mut:#a3b4bf;--line:#30434f;--acc:#55b5d0;--acc2:#278aa8;--acc3:#e6a04f;--accfg:#0d2029;--bad:#ff7770;--ok:#55c99a;--warn:#f0bd68;--teal:#4cc4cf;--orange:#f0a15b;--shadow:0 10px 26px -16px rgba(0,0,0,.75)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="dark"]){color-scheme:dark;--bg:#101a22;--card:#192833;--fg:#edf4f7;--mut:#a3b4bf;--line:#30434f;--acc:#55b5d0;--acc2:#278aa8;--acc3:#e6a04f;--accfg:#0d2029;--bad:#ff7770;--ok:#55c99a;--warn:#f0bd68;--teal:#4cc4cf;--orange:#f0a15b;--shadow:0 10px 26px -16px rgba(0,0,0,.75)}}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);letter-spacing:.005em}
+main{gap:16px}
+h2{font-family:var(--title);font-weight:750;letter-spacing:-.025em;color:var(--fg)}
+section.box,form:not([hidden]),#listaCli details,#listaFunc details,#loginGate{border-color:var(--line);border-radius:18px;box-shadow:var(--shadow)}
+button{font-weight:650;transition:background .18s,border-color .18s,transform .16s,box-shadow .18s}
+button:active{transform:scale(.985)}
+button.pri,.pri{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;color:#fff;box-shadow:0 5px 13px -7px var(--acc)}
+input,select,textarea{border-color:var(--line);border-radius:11px;background:var(--card);color:var(--fg);min-height:43px}
+input:focus,select:focus,textarea:focus{outline:2px solid color-mix(in srgb,var(--acc) 25%,transparent);border-color:var(--acc)}
+nav.abas{background:color-mix(in srgb,var(--card) 94%,transparent);border-color:var(--line);box-shadow:0 -8px 26px -18px rgba(8,35,50,.5)}
+nav.abas button[aria-current="true"]{color:var(--acc)}
+nav.abas button[aria-current="true"]::before{background:linear-gradient(90deg,var(--acc),var(--acc3))}
+nav.abas button.aba-plus .plus-bolha{background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 6px 16px -5px color-mix(in srgb,var(--acc) 65%,transparent)}
+.cad-switcher button[aria-current="true"]{background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 4px 12px -5px var(--acc)}
+button.acao-item{background:var(--bg);border-color:var(--line)}
+.fin-liq-card{background:linear-gradient(125deg,#12465c 0%,#176b87 62%,#2389a8 100%)!important}
+#temaControle{position:fixed;top:calc(9px + env(safe-area-inset-top,0px));right:14px;z-index:25;display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);box-shadow:var(--shadow);font:700 12px/1 var(--body);min-height:36px}
+#temaControle svg{width:17px;height:17px;flex:none;color:var(--acc)}
+@media(max-width:380px){#temaControle{right:9px;padding:7px 9px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
 </head>
 <body class="deslogado">
 <!-- Adicionar imediatamente depois da tag <body> existente -->
@@ -1027,7 +1053,9 @@ main:has(#telaCli[hidden]):has(#telaFunc[hidden]):has(#telaDesp[hidden]) #contaB
 </section>
 
 <div id="appConteudo">
-  <nav class="abas" aria-label="Navegação principal">
+  <button type="button" id="temaControle" aria-label="Alternar tema" title="Alternar tema claro/escuro">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2"/></svg><span>Auto</span></button>
+<nav class="abas" aria-label="Navegação principal">
     <button type="button" id="abaLista" aria-current="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
       <span>Ordens</span>
@@ -3947,5 +3975,31 @@ setTimeout(()=>{if(!appIniciado)initApp()},0);
   }, 1000);
 })();
 </script>
+<script id="tema-industrial-script">
+(()=>{
+ const root=document.documentElement,btn=document.getElementById('temaControle');
+ if(!btn)return;
+ let tema='system';
+ try{tema=localStorage.getItem('controleProducaoTema')||'system'}catch(e){}
+ const aplicar=()=>{
+  if(tema==='system')root.removeAttribute('data-theme');else root.setAttribute('data-theme',tema);
+  const escuro=tema==='dark'||(tema==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  const texto=tema==='system'?'Auto':escuro?'Escuro':'Claro';
+  btn.querySelector('span').textContent=texto;
+  btn.setAttribute('aria-label','Tema atual: '+texto+'. Toque para alternar.');
+  btn.title='Tema atual: '+texto+' — toque para alternar';
+  btn.querySelector('svg').innerHTML=escuro
+   ?'<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>'
+   :'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>';
+ };
+ aplicar();
+ btn.addEventListener('click',()=>{
+  tema=tema==='system'?'dark':tema==='dark'?'light':'system';
+  try{localStorage.setItem('controleProducaoTema',tema)}catch(e){}
+  aplicar();
+ });
+})();
+</script>
+
 </body>
 </html>
