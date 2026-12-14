@@ -1174,7 +1174,7 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
       <h2>Produção por período</h2>
       <div class="tamTabs" id="maqAbas"><button type="button" data-aba="hora">Hora</button><button type="button" data-aba="dia">Dia</button></div>
       <div id="maqPainelHora"><div class="rolar" id="mqHoras"></div><div id="mqLista" style="display:grid;gap:6px"></div></div>
-      <div id="maqPainelDia" hidden><small class="mut">Últimos 7 dias</small><div class="rolar" id="mqDias"></div><label>Toque em um dia acima ou escolha aqui<input id="mqVerDia" type="date"></label>
+      <div id="maqPainelDia" hidden><small class="mut">Últimos 7 dias</small><div class="rolar" id="mqDias"></div><label>Toque em um dia acima ou escolha uma data com produção<select id="mqVerDia"></select></label>
       <dialog id="mqDiaPop" aria-label="Produção do dia" style="width:min(520px,calc(100vw - 24px));max-height:85vh;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:inherit"><div id="mqDiaDet" style="display:grid;gap:8px"></div><button type="button" id="mqDiaFechar" class="pri" style="width:100%;margin-top:12px">Fechar</button></dialog></div>
     </section>
     <section class="box"><h2>Cor e tamanho no dia</h2><div class="rolar" id="mqCT"></div></section>
@@ -3049,12 +3049,17 @@ function tabela(cab,linhas,rodape){
 const maqNomes=()=>['Geral'];
 /* Produção do dia escolhido na aba Dia (não muda a data do lançamento) */
 let verDia='';
+/* Ex.: quinta, 10/12/2026 */
+const dataLonga=d=>`${new Date(d+'T12:00').toLocaleDateString('pt-BR',{weekday:'long'}).replace('-feira','')}, ${d.split('-').reverse().join('/')}`;
 function mostrarDiaEscolhido(){
- $('mqVerDia').value=verDia;
+ const datas=[...new Set(regs.map(r=>r.data))].filter(Boolean).sort().reverse();
+ $('mqVerDia').replaceChildren(new Option(datas.length?'Escolha uma data':'Nenhuma data com produção',''),
+  ...datas.map(d=>new Option(`${dataLonga(d)} · ${regs.filter(r=>r.data===d).reduce((a,r)=>a+r.qtd,0)} pç`,d)));
+ $('mqVerDia').value=datas.includes(verDia)?verDia:'';
  const alvo=$('mqDiaDet');
  if(!verDia)return alvo.replaceChildren();
  const lista=regs.filter(r=>r.data===verDia),total=lista.reduce((a,r)=>a+r.qtd,0);
- const titulo=el('b',`Produção de ${br(verDia)}: ${total} peça${total===1?'':'s'}`);
+ const titulo=el('b',`Produção de ${dataLonga(verDia)}: ${total} peça${total===1?'':'s'}`);
  if(!lista.length)return alvo.replaceChildren(titulo,el('p','Nenhuma produção neste dia.','mut'));
  /* Detalhado: cliente > modelo > cor e tamanho */
  const somaQtd=l=>l.reduce((a,r)=>a+r.qtd,0);
@@ -3113,7 +3118,7 @@ function renderMaq(){
  const mw=['Geral'],qs=(f)=>sem.filter(f).reduce((a,r)=>a+r.qtd,0);
  $('mqDias').replaceChildren(sem.length?tabela(['Dia',...mw,'Total'],dias.map(d=>[br(d),...mw.map(m=>marca(qs(r=>r.data===d&&r.maquina===m),metas.dia)),qs(r=>r.data===d)]),['Total',...mw.map(m=>qs(r=>r.maquina===m)),qs(()=>true)]):el('p','Nenhuma produção nos últimos 7 dias.','mut'));
  [...$('mqDias').querySelectorAll('tbody tr')].forEach((tr,i)=>{
-  const d=dias[i],b=el('button',br(d));b.type='button';b.setAttribute('aria-pressed',String(d===verDia));
+  const d=dias[i],b=el('button',br(d));b.append(el('small',dataLonga(d).split(',')[0]));b.style.cssText='display:grid;gap:2px;justify-items:center';b.type='button';b.setAttribute('aria-pressed',String(d===verDia));
   tr.firstElementChild.replaceChildren(b);tr.style.cursor='pointer';
   tr.onclick=()=>abrirDia(d);
  });
