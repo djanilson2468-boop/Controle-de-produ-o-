@@ -2988,7 +2988,9 @@ const mqValido=i=>{
  const tamsCheck=perm?TAM.filter(t=>perm.has(t)):TAM;
  return i.cor&&tamsCheck.every(t=>Number.isInteger(i.qtd[t])&&i.qtd[t]>=0)&&tamsCheck.reduce((a,t)=>a+(Number(i.qtd?.[t])||0),0)>0;
 };
-const mqItensLer=()=>mqPreenchido(mqAtual())?[...mqExtras,mqAtual()]:[...mqExtras];
+/* A cor continua no formulário depois de adicionada: não conta duas vezes */
+const mqJaAdicionada=i=>mqExtras.some(e=>norm(e.cor)===norm(i.cor)&&TAM.every(t=>(e.qtd[t]||0)===(i.qtd[t]||0)));
+const mqItensLer=()=>mqPreenchido(mqAtual())&&!mqJaAdicionada(mqAtual())?[...mqExtras,mqAtual()]:[...mqExtras];
 
 function sugerirCorMq(){
  const q=norm($('mqCor').value),nomes=new Map(Object.keys(CORES).map(n=>[norm(n),n]));
@@ -3020,10 +3022,10 @@ function mostrarMqExtras(){
  $('mqExtras').replaceChildren(...mqExtras.map((i,n)=>{
   const d=el('div',null,'linha');
   const ed=el('button','Alterar');ed.type='button';ed.onclick=()=>{
-   if(mqPreenchido(mqAtual())){if(!mqValido(mqAtual()))return $('mqMsg').textContent='Complete ou apague a cor atual antes de alterar outra.';mqExtras.push(mqAtual())}
+   if(mqPreenchido(mqAtual())&&!mqJaAdicionada(mqAtual())){if(!mqValido(mqAtual()))return $('mqMsg').textContent='Complete ou apague a cor atual antes de alterar outra.';mqExtras.push(mqAtual())}
    mqExtras.splice(n,1);mqCarregar(i);mostrarMqExtras();mqPrevia();
   };
-  const x=el('button','Remover','del');x.type='button';x.onclick=()=>{mqExtras.splice(n,1);mostrarMqExtras();mqPrevia()};
+  const x=el('button','Remover','del');x.type='button';x.onclick=()=>{const a=mqAtual();mqExtras.splice(n,1);if(norm(a.cor)===norm(i.cor)&&TAM.every(t=>(a.qtd[t]||0)===(i.qtd[t]||0)))mqLimparCor();mostrarMqExtras();mqPrevia()};
   const b=el('span');b.append(ed,' ',x);d.append(el('span',`${i.cor}: ${tamanhos(i.qtd)}`),b);return d;
  }));
 }
@@ -3544,7 +3546,8 @@ function initApp(){
  $('mqAddCor').onclick=()=>{
   const i=mqAtual();
   if(!mqValido(i))return $('mqMsg').textContent='Informe a cor e a quantidade em pelo menos um tamanho antes de adicionar outra.';
-  mqExtras.push(i);mqLimparCor();$('mqMsg').textContent='';mostrarMqExtras();mqPrevia();$('mqCor')?.focus?.();
+  if(mqJaAdicionada(i))return $('mqMsg').textContent='Essa cor já foi adicionada. Mude a cor ou a quantidade.';
+  mqExtras.push(i);$('mqMsg').textContent='Cor adicionada.';mostrarMqExtras();mqPrevia();$('mqCor')?.focus?.();
  };
  $('mqCor').addEventListener('input',mqPrevia);
  $('mqGrade').addEventListener('input',mqPrevia);
