@@ -995,11 +995,17 @@ main:has(#telaCli[hidden]):has(#telaFunc[hidden]):has(#telaDesp[hidden]) #contaB
   }
 }
 /* Com a janela do dia aberta, a página de trás não se mexe */
-html:has(#mqDiaPop[open]),html:has(#mqDiaPop[open]) body{overflow:hidden;overscroll-behavior:none}
+html:has(#mqDiaPop[open]),html:has(#mqDiaPop[open]) body,html:has(#mqCliPop[open]),html:has(#mqCliPop[open]) body{overflow:hidden;overscroll-behavior:none}
 #mqDiaPop{overscroll-behavior:contain}
 #mqDiaPop::backdrop{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);touch-action:none}
 /* Sem zoom com os dedos: só rolagem */
 *{touch-action:pan-x pan-y}
+/* Página de escolha do cliente */
+#mqCliPop{width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;padding:0;background:var(--bg);color:inherit;overflow:auto;overscroll-behavior:contain}
+#mqCliPop .topo{position:sticky;top:0;display:grid;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+#mqCliLista button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px;background:var(--bg);color:inherit;box-shadow:none}
+#mqCliLista button:nth-child(even){background:var(--card)}
+#mqCliLista button[aria-current]{box-shadow:inset 5px 0 0 var(--ok);font-weight:700}
 </style>
 <style id="repaginacao-industrial">
 :root{--bg:#eef2f5;--card:#fff;--fg:#172b3a;--mut:#647887;--line:#d7e0e6;--acc:#176b87;--acc2:#2389a8;--acc3:#e18a35;--accfg:#fff;--warn:#b96c16;--teal:#087e8b;--orange:#c76b22;--bad:#c2413b;--ok:#16815d;--radius:18px;--radius-sm:12px;--shadow:0 5px 18px -9px rgba(18,48,65,.24),0 2px 5px rgba(18,48,65,.05);--title:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
@@ -1147,10 +1153,15 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
         <label>Produção<input type="text" value="Geral" readonly aria-readonly="true"></label>
       </div>
       <div class="dois">
-        <label>Cliente (opcional)<input id="mqCliente" list="dlClientesMq" maxlength="80" autocomplete="off" placeholder="Vincular pedido"></label>
+        <label>Cliente (opcional)<input id="mqCliente" readonly aria-haspopup="dialog" placeholder="Toque para escolher"></label>
         <label>Referência<input id="mqRef" list="dlModelosMq" maxlength="80" placeholder="Ex.: Camiseta 102" autocomplete="off"></label>
       </div>
       <datalist id="dlClientesMq"></datalist>
+      <dialog id="mqCliPop" aria-label="Escolher cliente">
+        <div class="topo"><div class="linha"><b>Clientes</b><button type="button" id="mqCliFechar">Fechar</button></div>
+        <input id="mqCliBusca" type="search" maxlength="80" autocomplete="off" placeholder="Buscar ou digitar um novo cliente"></div>
+        <div id="mqCliLista"></div>
+      </dialog>
       <datalist id="dlModelosMq"></datalist>
       <div class="tamTabs" id="mqModoAbas"><button type="button" data-modo="hora">Por hora</button><button type="button" data-modo="dia">Por dia</button></div>
       <label id="mqHoraWrap">Hora<select id="mqHora"></select></label>
@@ -3348,6 +3359,26 @@ async function excluirRegistro(r){
  }catch(err){m.textContent='Não foi possível excluir. Tente de novo.';return false}
 }
 
+/* Lista todos os clientes; o texto da busca também serve para um cliente novo */
+function listarClientesMq(){
+ const busca=String($('mqCliBusca').value||'').trim(),atual=norm(String($('mqCliente').value||'').trim());
+ const nomes=clientes.map(c=>String(c.nome||'').trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ const item=(texto,valor)=>{
+  const b=el('button',texto);b.type='button';
+  if(norm(valor)===atual)b.setAttribute('aria-current','true');
+  b.onclick=()=>{
+   const c=$('mqCliente');c.value=valor;
+   c.dispatchEvent(new Event('input'));c.dispatchEvent(new Event('change'));
+   $('mqCliPop').close();
+  };
+  return b;
+ };
+ const achados=nomes.filter(n=>norm(n).includes(norm(busca)));
+ $('mqCliLista').replaceChildren(
+  ...(busca?[]:[item('Sem cliente','')]),
+  ...achados.map(n=>item(n,n)),
+  ...(busca&&!nomes.some(n=>norm(n)===norm(busca))?[item(`Usar "${busca}" (cliente novo)`,busca)]:[]));
+}
 function sugerirClienteModeloMq(){
  $('dlClientesMq').replaceChildren(...clientes.map(c=>new Option(c.nome)));
  const c=clientes.find(c=>norm(c.nome)===norm(String($('mqCliente').value||'').trim()));
@@ -3621,6 +3652,11 @@ function initApp(){
   if(c&&(c.modelos||[]).length===1)$('mqRef').value=c.modelos[0].ref;
  });
  $('mqCliente').addEventListener('change',atualizarGradeTamMq);
+ const abrirClientes=e=>{e.preventDefault();$('mqCliBusca').value='';listarClientesMq();$('mqCliPop').showModal();$('mqCliPop').scrollTop=0;$('mqCliFechar').focus()};
+ $('mqCliente').onclick=abrirClientes;
+ $('mqCliente').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')abrirClientes(e)};
+ $('mqCliBusca').oninput=listarClientesMq;
+ $('mqCliFechar').onclick=()=>$('mqCliPop').close();
  [...document.querySelectorAll('#maqAbas button')].forEach(b=>{
   b.onclick=()=>{
    [...document.querySelectorAll('#maqAbas button')].forEach(x=>x.toggleAttribute('aria-current',x===b));
