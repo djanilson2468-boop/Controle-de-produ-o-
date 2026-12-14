@@ -3601,7 +3601,7 @@ function initApp(){
    const totalPecas=novos.reduce((a,r)=>a+r.qtd,0);
    if(demoAtivo||!regCol){
     regs=[...novos.map((r,idx)=>({...r,id:'demo-r-'+Date.now()+'-'+idx,pedidoId:cliente&&ref?vincularPedidoDemo(cliente,ref,r.cor,r.tam,r.qtd):null})),...regs];
-    mqExtras=[];mostrarMqExtras();mqLimparCor();mqPrevia();
+    mqPrevia();
     m.textContent=`Registrado: ${totalPecas} peças ${mqModo==='dia'?'no dia':'às '+$('mqHora').value+'h'}.`;
     renderMaq();$('mqSalvar').disabled=false;return;
    }
@@ -3610,7 +3610,7 @@ function initApp(){
    let extra='';
    if(cliente&&!ref)extra=' Informe a referência para atualizar o pedido deste cliente.';
    else if(cliente&&ref)extra=estados.has('criado')?` Nova ordem criada para ${cliente}.`:` Ordem única de ${cliente} atualizada.`;
-   mqExtras=[];mostrarMqExtras();mqLimparCor();mqPrevia();
+   mqPrevia();
    m.textContent=`Registrado: ${totalPecas} peças ${mqModo==='dia'?'no dia':'às '+$('mqHora').value+'h'}.`+extra;
   }catch(e){m.textContent='Não foi possível salvar. Verifique a internet e tente de novo.'}
   $('mqSalvar').disabled=false;
