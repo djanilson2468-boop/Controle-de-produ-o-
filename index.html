@@ -1001,11 +1001,19 @@ html:has(#mqDiaPop[open]),html:has(#mqDiaPop[open]) body,html:has(#mqCliPop[open
 /* Sem zoom com os dedos: só rolagem */
 *{touch-action:pan-x pan-y}
 /* Página de escolha do cliente */
-#mqCliPop{width:100%;height:100%;max-width:100%;max-height:100%;margin:0;border:0;padding:0;background:var(--bg);color:inherit;overflow:auto;overscroll-behavior:contain}
-#mqCliPop .topo{position:sticky;top:0;display:grid;gap:8px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--card);border-bottom:1px solid var(--line)}
-#mqCliLista button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px;background:var(--bg);color:inherit;box-shadow:none}
-#mqCliLista button:nth-child(even){background:var(--card)}
-#mqCliLista button[aria-current]{box-shadow:inset 5px 0 0 var(--ok);font-weight:700}
+#mqCliPop{width:min(440px,calc(100vw - 32px));max-height:80vh;margin:auto;padding:0;border:1px solid var(--line);border-radius:22px;background:var(--card);color:inherit;overflow:auto;overscroll-behavior:contain;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+#mqCliPop::backdrop{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);touch-action:none}
+#mqCliPop .topo{position:sticky;top:0;z-index:1;display:grid;gap:12px;padding:18px 18px 14px;background:var(--card);border-bottom:1px solid var(--line);text-align:center}
+#mqCliPop .topo b{font-size:1.25rem}
+#mqCliBusca{text-align:center;border-radius:999px}
+#mqCliLista{padding:4px 18px}
+#mqCliLista button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:60px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 8px;background:transparent;color:inherit;box-shadow:none;font-size:1.05rem}
+#mqCliLista button:last-child{border-bottom:0}
+#mqCliLista button[aria-current]{color:var(--ok);font-weight:700}
+#mqCliLista button[aria-current]::after{content:"✓"}
+#mqCliLista .inicial{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:700;font-size:.95rem}
+#mqCliPop .rodape{position:sticky;bottom:0;padding:12px 18px 16px;background:var(--card);border-top:1px solid var(--line)}
+#mqCliFechar{width:100%}
 </style>
 <style id="repaginacao-industrial">
 :root{--bg:#eef2f5;--card:#fff;--fg:#172b3a;--mut:#647887;--line:#d7e0e6;--acc:#176b87;--acc2:#2389a8;--acc3:#e18a35;--accfg:#fff;--warn:#b96c16;--teal:#087e8b;--orange:#c76b22;--bad:#c2413b;--ok:#16815d;--radius:18px;--radius-sm:12px;--shadow:0 5px 18px -9px rgba(18,48,65,.24),0 2px 5px rgba(18,48,65,.05);--title:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
@@ -1158,9 +1166,10 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
       </div>
       <datalist id="dlClientesMq"></datalist>
       <dialog id="mqCliPop" aria-label="Escolher cliente">
-        <div class="topo"><div class="linha"><b>Clientes</b><button type="button" id="mqCliFechar">Fechar</button></div>
+        <div class="topo"><b>Clientes</b>
         <input id="mqCliBusca" type="search" maxlength="80" autocomplete="off" placeholder="Buscar ou digitar um novo cliente"></div>
         <div id="mqCliLista"></div>
+        <div class="rodape"><button type="button" id="mqCliFechar">Fechar</button></div>
       </dialog>
       <datalist id="dlModelosMq"></datalist>
       <div class="tamTabs" id="mqModoAbas"><button type="button" data-modo="hora">Por hora</button><button type="button" data-modo="dia">Por dia</button></div>
@@ -3365,6 +3374,7 @@ function listarClientesMq(){
  const nomes=clientes.map(c=>String(c.nome||'').trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR'));
  const item=(texto,valor)=>{
   const b=el('button',texto);b.type='button';
+  if(valor){const i=el('span',valor.charAt(0).toUpperCase(),'inicial');i.setAttribute('aria-hidden','true');b.prepend(i)}
   if(norm(valor)===atual)b.setAttribute('aria-current','true');
   b.onclick=()=>{
    const c=$('mqCliente');c.value=valor;
