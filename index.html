@@ -3616,7 +3616,7 @@ function initApp(){
  };
 
  /* Máquinas */
- /* Adicionar outra cor já registra a produção da cor atual e limpa o formulário para a próxima */
+ /* Adicionar cor já registra a produção e limpa os tamanhos, mantendo a cor preenchida */
  $('mqAddCor').onclick=async()=>{
   const i=mqAtual(),b=$('mqAddCor');
   if(!mqValido(i))return $('mqMsg').textContent='Informe a cor e a quantidade em pelo menos um tamanho.';
@@ -3624,7 +3624,8 @@ function initApp(){
   b.disabled=true;
   const ok=await mqRegistrar([i],` (${i.cor})`);
   b.disabled=false;
-  if(ok){mqLimparCor();mqPrevia();$('mqCor')?.focus?.()}
+  /* A cor continua preenchida: limpa só os tamanhos */
+  if(ok){TAM.forEach(t=>{$('mq_q'+t).value=''});mqPrevia();$('mqGrade').querySelector('input')?.focus?.()}
  };
  $('mqCor').addEventListener('input',mqPrevia);
  $('mqGrade').addEventListener('input',mqPrevia);
