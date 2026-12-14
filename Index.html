@@ -3104,9 +3104,17 @@ function renderMaq(){
  [...$('mqDias').querySelectorAll('tbody tr')].forEach((tr,i)=>{
   const d=dias[i],b=el('button',br(d));b.type='button';b.setAttribute('aria-pressed',String(d===verDia));
   tr.firstElementChild.replaceChildren(b);tr.style.cursor='pointer';
-  tr.onclick=()=>{verDia=d;renderMaq()};
+  tr.onclick=()=>{verDia=d===verDia?'':d;renderMaq()};
  });
  mostrarDiaEscolhido();
+ /* Dia da tabela: os detalhes abrem logo abaixo da linha dele */
+ const linha=[...$('mqDias').querySelectorAll('tbody tr')][dias.indexOf(verDia)];
+ if(linha){
+  const tr=el('tr'),td=el('td');td.colSpan=linha.children.length;
+  td.style.cssText='text-align:left;white-space:normal;padding:10px 8px';
+  const d=el('div');d.style.cssText='display:grid;gap:6px';d.append(...$('mqDiaDet').childNodes);
+  td.append(d);tr.append(td);linha.after(tr);
+ }
 }
 
 /* Clientes, Funcionários, Faltas, Despesas */
