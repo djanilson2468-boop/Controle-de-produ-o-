@@ -945,9 +945,47 @@ main:has(#telaCli[hidden]):has(#telaFunc[hidden]):has(#telaDesp[hidden]) #contaB
   button.lst-item:active,.cli-card-item:active,button.fin-card:active{transform:scale(.97)}
   nav.abas button:active svg{transform:scale(.85)}
 }
+
+
+/* Tela de abertura: adicionar dentro do <style> existente */
+#splashAbertura {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  background: #06164f;
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 350ms ease, visibility 350ms ease;
+  overflow: hidden;
+}
+#splashAbertura.saindo {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#splashAbertura img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  #splashAbertura {
+    transition: opacity 120ms linear, visibility 120ms linear;
+  }
+}
 </style>
 </head>
 <body class="deslogado">
+<!-- Adicionar imediatamente depois da tag <body> existente -->
+<div id="splashAbertura" role="img" aria-label="Controle de Produção">
+  <img src="assets/splash-screen.jpg" alt="Controle de Produção">
+</div>
+
 <main>
 <section id="loginGate" class="verificando" aria-label="Entrar na conta">
   <div id="carregando" role="status"><span aria-hidden="true"></span>Carregando…</div>
@@ -3845,5 +3883,18 @@ else initApp();
 setTimeout(()=>{if(!appIniciado)initApp()},0);
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});</script>
+
+<!-- Adicionar antes de </body>, sem remover os scripts existentes -->
+<script>
+(() => {
+  const splash = document.getElementById('splashAbertura');
+  if (!splash) return;
+
+  window.setTimeout(() => {
+    splash.classList.add('saindo');
+    window.setTimeout(() => splash.remove(), 380);
+  }, 1000);
+})();
+</script>
 </body>
 </html>
