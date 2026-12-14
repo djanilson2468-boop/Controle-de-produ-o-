@@ -3403,7 +3403,7 @@ function listarClientesMq(){
   }
   if(norm(valor)===atual)b.setAttribute('aria-current','true');
   b.onclick=()=>{
-   const c=$('mqCliente');c.value=valor;
+   const c=$('mqCliente');c.value=norm(valor)===atual?'':valor;
    c.dispatchEvent(new Event('input'));c.dispatchEvent(new Event('change'));
    $('mqCliPop').close();
   };
@@ -3411,7 +3411,6 @@ function listarClientesMq(){
  };
  const achados=nomes.filter(n=>norm(n).includes(norm(busca)));
  $('mqCliLista').replaceChildren(
-  ...(busca?[]:[item('Sem cliente','')]),
   ...achados.map(n=>item(n,n)),
   ...(busca&&!nomes.some(n=>norm(n)===norm(busca))?[item(`Usar "${busca}" (cliente novo)`,busca)]:[]));
 }
