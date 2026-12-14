@@ -1170,7 +1170,8 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
       <h2>Produção por período</h2>
       <div class="tamTabs" id="maqAbas"><button type="button" data-aba="hora">Hora</button><button type="button" data-aba="dia">Dia</button></div>
       <div id="maqPainelHora"><div class="rolar" id="mqHoras"></div><div id="mqLista" style="display:grid;gap:6px"></div></div>
-      <div id="maqPainelDia" hidden><small class="mut">Últimos 7 dias</small><div class="rolar" id="mqDias"></div><label>Toque em um dia acima ou escolha aqui<input id="mqVerDia" type="date"></label><div id="mqDiaDet" style="display:grid;gap:6px" aria-live="polite"></div></div>
+      <div id="maqPainelDia" hidden><small class="mut">Últimos 7 dias</small><div class="rolar" id="mqDias"></div><label>Toque em um dia acima ou escolha aqui<input id="mqVerDia" type="date"></label>
+      <dialog id="mqDiaPop" aria-label="Produção do dia" style="width:min(520px,calc(100vw - 24px));max-height:85vh;overflow:auto;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:inherit"><div id="mqDiaDet" style="display:grid;gap:8px"></div><button type="button" id="mqDiaFechar" class="pri" style="width:100%;margin-top:12px">Fechar</button></dialog></div>
     </section>
     <section class="box"><h2>Cor e tamanho no dia</h2><div class="rolar" id="mqCT"></div></section>
   </div>
@@ -3070,6 +3071,12 @@ function mostrarDiaEscolhido(){
   caixa(tabela(['Hora','Total'],horas.map(h=>[h==null?'Dia':h+'h',lista.filter(r=>(r.hora??null)===h).reduce((a,r)=>a+r.qtd,0)]))));
 }
 
+function abrirDia(d){
+ verDia=d;renderMaq();
+ const pop=$('mqDiaPop');
+ if(d&&!pop.open){pop.showModal();pop.scrollTop=0}
+}
+
 function renderMaq(){
  const dia=String($('mqDia').value||'')||hoje(),nomes=maqNomes();
  sugerirCorMq();
@@ -3104,17 +3111,9 @@ function renderMaq(){
  [...$('mqDias').querySelectorAll('tbody tr')].forEach((tr,i)=>{
   const d=dias[i],b=el('button',br(d));b.type='button';b.setAttribute('aria-pressed',String(d===verDia));
   tr.firstElementChild.replaceChildren(b);tr.style.cursor='pointer';
-  tr.onclick=()=>{verDia=d===verDia?'':d;renderMaq()};
+  tr.onclick=()=>abrirDia(d);
  });
  mostrarDiaEscolhido();
- /* Dia da tabela: os detalhes abrem logo abaixo da linha dele */
- const linha=[...$('mqDias').querySelectorAll('tbody tr')][dias.indexOf(verDia)];
- if(linha){
-  const tr=el('tr'),td=el('td');td.colSpan=linha.children.length;
-  td.style.cssText='text-align:left;white-space:normal;padding:10px 8px';
-  const d=el('div');d.style.cssText='display:grid;gap:6px';d.append(...$('mqDiaDet').childNodes);
-  td.append(d);tr.append(td);linha.after(tr);
- }
 }
 
 /* Clientes, Funcionários, Faltas, Despesas */
@@ -3616,7 +3615,10 @@ function initApp(){
  $('mqCor').addEventListener('input',mqPrevia);
  $('mqGrade').addEventListener('input',mqPrevia);
  $('mqDia').onchange=renderMaq;
- $('mqVerDia').onchange=()=>{verDia=$('mqVerDia').value;renderMaq()};
+ $('mqVerDia').onchange=()=>abrirDia($('mqVerDia').value);
+ $('mqDiaFechar').onclick=()=>$('mqDiaPop').close();
+ $('mqDiaPop').onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.close()};
+ $('mqDiaPop').addEventListener('close',()=>{verDia='';renderMaq()});
  $('mqCliente').addEventListener('input',()=>{
   sugerirClienteModeloMq();
   atualizarGradeTamMq();
