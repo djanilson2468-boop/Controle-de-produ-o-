@@ -7,8 +7,8 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png?v=2">
 <style>
 :root{
   --warn:#a86200;
@@ -1157,10 +1157,11 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
         <div class="linha"><small>Quantidade por tamanho</small><small id="mqTamAviso" class="mut"></small></div>
         <div id="mqGrade" style="display:grid;gap:6px"></div>
       </div>
-      <button type="button" id="mqAddCor">+ Adicionar outra cor</button>
+      <button type="button" class="pri" id="mqAddCor">+ Adicionar cor</button>
+      <small class="mut">Ao adicionar a cor, a produção é registrada automaticamente.</small>
       <div id="mqExtras" aria-label="Cores já adicionadas"></div>
       <small class="mut">Preenchendo Cliente e Referência, todos os modelos e cores desse cliente são reunidos em uma única ordem na aba Ordens.</small>
-      <div class="linha"><span id="mqPrevia" class="mut">0 peças</span><button type="button" class="pri" id="mqSalvar">Registrar produção</button></div>
+      <div class="linha"><span id="mqPrevia" class="mut">0 peças</span></div>
       <p id="mqMsg" class="mut" role="status" style="margin:0"></p>
     </section>
     <section class="box">
@@ -3593,11 +3594,15 @@ function initApp(){
  };
 
  /* Máquinas */
- $('mqAddCor').onclick=()=>{
-  const i=mqAtual();
-  if(!mqValido(i))return $('mqMsg').textContent='Informe a cor e a quantidade em pelo menos um tamanho antes de adicionar outra.';
-  if(mqJaAdicionada(i))return $('mqMsg').textContent='Essa cor já foi adicionada. Mude a cor ou a quantidade.';
-  mqExtras.push(i);$('mqMsg').textContent='Cor adicionada.';mostrarMqExtras();mqPrevia();$('mqCor')?.focus?.();
+ /* Adicionar outra cor já registra a produção da cor atual e limpa o formulário para a próxima */
+ $('mqAddCor').onclick=async()=>{
+  const i=mqAtual(),b=$('mqAddCor');
+  if(!mqValido(i))return $('mqMsg').textContent='Informe a cor e a quantidade em pelo menos um tamanho.';
+  if(!String($('mqDia').value||''))return $('mqMsg').textContent='Informe o dia.';
+  b.disabled=true;
+  const ok=await mqRegistrar([i],` (${i.cor})`);
+  b.disabled=false;
+  if(ok){mqLimparCor();mqPrevia();$('mqCor')?.focus?.()}
  };
  $('mqCor').addEventListener('input',mqPrevia);
  $('mqGrade').addEventListener('input',mqPrevia);
@@ -3636,12 +3641,10 @@ function initApp(){
   if(demoAtivo||!metaDoc){metas={hora:h,dia:d};m.textContent='Metas salvas.';renderMaq();return}
   try{await metaDoc.set({hora:h,dia:d});metas={hora:h,dia:d};m.textContent='Metas salvas.';renderMaq()}catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
  };
- $('mqSalvar').onclick=async()=>{
+ /* Grava a produção das cores informadas. Usada ao adicionar uma cor e ao clicar em Registrar produção */
+ const mqRegistrar=async(listaItens,rotulo='')=>{
   const m=$('mqMsg'),maquina='Geral',data=String($('mqDia').value||'');
-  const listaItens=mqItensLer();
-  if(!data)return m.textContent='Informe o dia.';
-  if(!listaItens.length||!listaItens.every(mqValido))return m.textContent='Em cada cor, informe o nome e quantidades inteiras em pelo menos um tamanho.';
-  $('mqSalvar').disabled=true;
+  if(!data){m.textContent='Informe o dia.';return false}
   try{
    const cliente=String($('mqCliente').value||'').trim(),ref=String($('mqRef').value||'').trim();
    const hora=mqModo==='dia'?null:Number($('mqHora').value);
@@ -3659,8 +3662,8 @@ function initApp(){
    if(demoAtivo||!regCol){
     regs=[...novos.map((r,idx)=>({...r,id:'demo-r-'+Date.now()+'-'+idx,pedidoId:cliente&&ref?vincularPedidoDemo(cliente,ref,r.cor,r.tam,r.qtd):null})),...regs];
     mqPrevia();
-    m.textContent=`Registrado: ${totalPecas} peças ${mqModo==='dia'?'no dia':'às '+$('mqHora').value+'h'}.`;
-    renderMaq();$('mqSalvar').disabled=false;return;
+    m.textContent=`Registrado${rotulo}: ${totalPecas} peças ${mqModo==='dia'?'no dia':'às '+$('mqHora').value+'h'}.`;
+    renderMaq();return true;
    }
    const estados=new Set();
    for(const r of novos)estados.add(await registrarProducao(r,cliente,ref));
@@ -3668,9 +3671,9 @@ function initApp(){
    if(cliente&&!ref)extra=' Informe a referência para atualizar o pedido deste cliente.';
    else if(cliente&&ref)extra=estados.has('criado')?` Nova ordem criada para ${cliente}.`:` Ordem única de ${cliente} atualizada.`;
    mqPrevia();
-   m.textContent=`Registrado: ${totalPecas} peças ${mqModo==='dia'?'no dia':'às '+$('mqHora').value+'h'}.`+extra;
-  }catch(e){m.textContent='Não foi possível salvar. Verifique a internet e tente de novo.'}
-  $('mqSalvar').disabled=false;
+   m.textContent=`Registrado${rotulo}: ${totalPecas} peças ${mqModo==='dia'?'no dia':'às '+$('mqHora').value+'h'}.`+extra;
+   return true;
+  }catch(e){m.textContent='Não foi possível salvar. Verifique a internet e tente de novo.';return false}
  };
 
  /* Clientes */
