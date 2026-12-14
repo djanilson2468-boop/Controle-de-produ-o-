@@ -3058,6 +3058,12 @@ function renderMaq(){
   d.append(x);return d}));
  const cs=new Map();doDia.forEach(r=>{const k=norm(r.cor||''),c=cs.get(k)||{n:r.cor||'Sem cor',m:{}};c.m[r.tam||'-']=(c.m[r.tam||'-']||0)+r.qtd;cs.set(k,c)});
  const tc=[...TAM.filter(t=>doDia.some(r=>r.tam===t)),...(doDia.some(r=>!r.tam)?['-']:[])],lc=[...cs.values()].sort((a,b)=>a.n.localeCompare(b.n,'pt-BR')),tot=c=>tc.reduce((a,t)=>a+(c.m[t]||0),0);
+ if(doDia.length){
+  const b=el('button',apagandoDia?'Apagando…':apagDia===dia?`Confirmar: apagar ${doDia.length} lançamentos (${q(()=>true)} peças)`:`Apagar o dia ${br(dia)} inteiro`,'del');
+  b.type='button';b.disabled=apagandoDia;
+  b.onclick=()=>{if(apagDia!==dia){apagDia=dia;renderMaq();return}excluirDia(dia)};
+  $('mqLista').append(b);
+ }
  $('mqCT').replaceChildren(doDia.length?tabela(['Cor',...tc.map(t=>t==='-'?'Sem tam.':t),'Total'],lc.map(c=>[c.n,...tc.map(t=>c.m[t]||0),tot(c)]),['Total',...tc.map(t=>lc.reduce((a,c)=>a+(c.m[t]||0),0)),lc.reduce((a,c)=>a+tot(c),0)]):el('p','Nenhuma produção neste dia.','mut'));
  $('mqProg').replaceChildren(...(metas.dia>0?nomes.map(m=>{
   const v=q(r=>r.maquina===m),pc=Math.round(v/metas.dia*100),d=el('div');
@@ -3283,15 +3289,31 @@ async function excluirRegistro(r){
  if(demoAtivo||!regCol){
   regs=regs.filter(item=>item.id!==r.id);
   if(e.pedido){lotes=lotes.map(x=>x.id===e.pedido.id?{...x,modelo:e.modelo,itens:e.itens}:x);render()}
-  m.textContent=e.aviso||'Registro excluído.';renderMaq();return;
+  m.textContent=e.aviso||'Registro excluído.';renderMaq();return true;
  }
  try{
   const lote=regCol.firestore.batch();
   lote.delete(regCol.doc(r.id));
   if(e.pedido)lote.update(col.doc(e.pedido.id),{modelo:e.modelo,itens:e.itens});
   await lote.commit();
-  m.textContent=e.aviso||'Registro excluído.';
- }catch(err){m.textContent='Não foi possível excluir. Tente de novo.'}
+  m.textContent=e.aviso||'Registro excluído.';return true;
+ }catch(err){m.textContent='Não foi possível excluir. Tente de novo.';return false}
+}
+
+/* Apaga todos os lançamentos de um dia, um por vez, descontando dos pedidos */
+let apagDia=null,apagandoDia=false;
+async function excluirDia(dia){
+ const lista=regs.filter(r=>r.data===dia),m=$('mqMsg'),avisos=new Set();
+ let feitos=0;
+ apagandoDia=true;renderMaq();
+ for(const r of lista){
+  if(!await excluirRegistro(r))break;
+  feitos++;
+  if(/aba Ordens/.test(m.textContent))avisos.add(m.textContent.replace('Registro excluído','Atenção'));
+ }
+ apagandoDia=false;apagDia=null;
+ m.textContent=(feitos<lista.length?`Apagados ${feitos} de ${lista.length} lançamentos. Tente de novo.`:`Apagados ${feitos} lançamentos de ${br(dia)}.`)+(avisos.size?' '+[...avisos].join(' '):'');
+ renderMaq();
 }
 
 function sugerirClienteModeloMq(){
