@@ -3051,13 +3051,22 @@ function mostrarDiaEscolhido(){
  const lista=regs.filter(r=>r.data===verDia),total=lista.reduce((a,r)=>a+r.qtd,0);
  const titulo=el('b',`Produção de ${br(verDia)}: ${total} peça${total===1?'':'s'}`);
  if(!lista.length)return alvo.replaceChildren(titulo,el('p','Nenhuma produção neste dia.','mut'));
- const cs=new Map();lista.forEach(r=>{const k=norm(r.cor||''),c=cs.get(k)||{n:r.cor||'Sem cor',m:{}};c.m[r.tam||'-']=(c.m[r.tam||'-']||0)+r.qtd;cs.set(k,c)});
- const tc=[...TAM.filter(t=>lista.some(r=>r.tam===t)),...(lista.some(r=>!r.tam)?['-']:[])];
- const linhas=[...cs.values()].sort((a,b)=>a.n.localeCompare(b.n,'pt-BR')).map(c=>[c.n,...tc.map(t=>c.m[t]||0),tc.reduce((a,t)=>a+(c.m[t]||0),0)]);
- const horas=[...new Set(lista.map(r=>r.hora??null))].sort((a,b)=>(a??99)-(b??99));
+ /* Detalhado: cliente > modelo > cor e tamanho */
+ const somaQtd=l=>l.reduce((a,r)=>a+r.qtd,0);
+ const agrupar=(l,campo,vazio)=>{const g=new Map();l.forEach(r=>{const k=norm(r[campo]||''),x=g.get(k)||{n:r[campo]||vazio,l:[]};x.l.push(r);g.set(k,x)});return [...g.values()].sort((a,b)=>a.n.localeCompare(b.n,'pt-BR'))};
  const caixa=t=>{const d=el('div',null,'rolar');d.append(t);return d};
+ const blocos=agrupar(lista,'cliente','Sem cliente').flatMap(c=>{
+  const cab=el('div',null,'linha');cab.append(el('b',`Cliente: ${c.n}`),el('b',`${somaQtd(c.l)} pç`));
+  return [cab,...agrupar(c.l,'ref','Sem modelo').flatMap(m=>{
+   const tc=[...TAM.filter(t=>m.l.some(r=>r.tam===t)),...(m.l.some(r=>!r.tam)?['-']:[])];
+   const linhas=agrupar(m.l,'cor','Sem cor').map(k=>[k.n,...tc.map(t=>somaQtd(k.l.filter(r=>(r.tam||'-')===t))),somaQtd(k.l)]);
+   return [el('small',`Modelo: ${m.n} · ${somaQtd(m.l)} pç`),caixa(tabela(['Cor',...tc.map(t=>t==='-'?'Sem tam.':t),'Total'],linhas))];
+  })];
+ });
+ const horas=[...new Set(lista.map(r=>r.hora??null))].sort((a,b)=>(a??99)-(b??99));
  alvo.replaceChildren(titulo,
-  caixa(tabela(['Cor',...tc.map(t=>t==='-'?'Sem tam.':t),'Total'],linhas)),
+  ...blocos,
+  el('small','Por hora'),
   caixa(tabela(['Hora','Total'],horas.map(h=>[h==null?'Dia':h+'h',lista.filter(r=>(r.hora??null)===h).reduce((a,r)=>a+r.qtd,0)]))));
 }
 
