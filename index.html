@@ -3094,7 +3094,7 @@ function renderMaq(){
  const linhasHora=[...horas,...(temDia?['dia']:[])];
  const q=(f)=>doDia.filter(f).reduce((a,r)=>a+r.qtd,0);
  const bateHora=(r,h)=>h==='dia'?r.hora==null:r.hora===h;
- $('mqHoras').replaceChildren(doDia.length?tabela(['Hora',...ms,'Total'],linhasHora.map(h=>[h==='dia'?'Dia':h+'h',...ms.map(m=>marca(q(r=>bateHora(r,h)&&r.maquina===m),h==='dia'?0:metas.hora)),q(r=>bateHora(r,h))]),['Total',...ms.map(m=>q(r=>r.maquina===m)),q(()=>true)]):el('p','Nenhuma produção registrada neste dia.','mut'));
+ $('mqHoras').replaceChildren(doDia.length?tabela(['Hora','Total'],linhasHora.map(h=>[h==='dia'?'Dia':h+'h',marca(q(r=>bateHora(r,h)),h==='dia'?0:metas.hora)]),['Total',q(()=>true)]):el('p','Nenhuma produção registrada neste dia.','mut'));
  $('mqLista').replaceChildren(...doDia.slice().sort((a,b)=>(b.hora??-1)-(a.hora??-1)||(b.criado||0)-(a.criado||0)).map(r=>{
   const d=el('div',null,'linha');d.append(el('span',`${r.hora!=null?r.hora+'h':'Dia'} · ${r.maquina}${r.cliente?' · '+r.cliente:''}${r.cor?' · '+r.cor:''}${r.tam?' '+r.tam:''} · ${r.qtd} pç${r.ref?' · '+r.ref:''}`));
   const x=el('button',apagReg===r.id?'Confirmar exclusão':'Excluir','del');x.type='button';
@@ -3116,7 +3116,7 @@ function renderMaq(){
   d.append(l,b);return d}):[el('p','Defina a meta diária para acompanhar o andamento de cada máquina neste dia.','mut')]));
  const dias=[0,1,2,3,4,5,6].map(i=>somaDias(dia,i-6)),sem=regs.filter(r=>dias.includes(r.data)).map(r=>({...r,maquina:'Geral'}));
  const mw=['Geral'],qs=(f)=>sem.filter(f).reduce((a,r)=>a+r.qtd,0);
- $('mqDias').replaceChildren(sem.length?tabela(['Dia',...mw,'Total'],dias.map(d=>[br(d),...mw.map(m=>marca(qs(r=>r.data===d&&r.maquina===m),metas.dia)),qs(r=>r.data===d)]),['Total',...mw.map(m=>qs(r=>r.maquina===m)),qs(()=>true)]):el('p','Nenhuma produção nos últimos 7 dias.','mut'));
+ $('mqDias').replaceChildren(sem.length?tabela(['Dia','Total'],dias.map(d=>[br(d),marca(qs(r=>r.data===d),metas.dia)]),['Total',qs(()=>true)]):el('p','Nenhuma produção nos últimos 7 dias.','mut'));
  [...$('mqDias').querySelectorAll('tbody tr')].forEach((tr,i)=>{
   const d=dias[i],b=el('button',br(d));b.append(el('small',dataLonga(d).split(',')[0]));b.style.cssText='display:grid;gap:2px;justify-items:center';b.type='button';b.setAttribute('aria-pressed',String(d===verDia));
   tr.firstElementChild.replaceChildren(b);tr.style.cursor='pointer';
