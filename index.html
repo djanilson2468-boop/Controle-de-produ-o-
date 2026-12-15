@@ -983,7 +983,7 @@ main:has(#telaCli[hidden]):has(#telaFunc[hidden]):has(#telaDesp[hidden]) #contaB
   pointer-events: none;
 }
 .abertura-leve{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#f2ead9}
-.abertura-icone{width:110px;height:110px;border-radius:26px;animation:iconeAbre .9s cubic-bezier(.34,1.56,.64,1) both}
+.abertura-icone{width:110px;height:110px;background:transparent;animation:iconeAbre .9s cubic-bezier(.34,1.56,.64,1) both}
 .abertura-nome{font:800 26px/1.2 system-ui,sans-serif;letter-spacing:.3px}
 .abertura-barra{width:150px;height:5px;border-radius:99px;background:rgba(242,234,217,.25);overflow:hidden}
 .abertura-barra span{display:block;height:100%;width:40%;border-radius:99px;background:#c96f3b;animation:correBarra 1s ease-in-out infinite}
@@ -1073,7 +1073,7 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
 <!-- Adicionar imediatamente depois da tag <body> existente -->
 <div id="splashAbertura" role="img" aria-label="Controle de Produção">
   <div class="abertura-leve">
-    <img class="abertura-icone" src="icon-512.png" alt="">
+    <img class="abertura-icone" src="assets/icone-abertura.png" alt="">
   </div>
 </div>
 
