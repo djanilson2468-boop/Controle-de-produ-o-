@@ -2690,6 +2690,7 @@ function atualizarPixCopiaCola(){
 }
 function montarRecibo(){
  const l=lotes.find(x=>x.id===reciboId);if(!l)return;
+ const bw=$('enviarWhats');if(bw)bw.hidden=stv(l)==='Finalizado';
  const n=pecas(l),sub=subtotalDe(l),desc=descontoDe(l),tot=totalDe(l),lista=itens(l);
  const mods=modelosDaOrdem(l).join(', ');
  desenhar(l);
