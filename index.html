@@ -4348,8 +4348,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
    no.parentNode.replaceChild(frag,no);
   });
  }
- let timer=null;
- const obs=new MutationObserver(()=>{clearTimeout(timer);timer=setTimeout(()=>marcar(document.body),120)});
+ let marcando=false;
+ const obs=new MutationObserver(()=>{
+  if(marcando||!document.body.classList.contains('valores-ocultos'))return;
+  marcando=true;
+  try{marcar(document.body)}finally{marcando=false}
+ });
  obs.observe(document.body,{childList:true,subtree:true,characterData:true});
  function aplicar(oculto){
   document.body.classList.toggle('valores-ocultos',oculto);
