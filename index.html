@@ -894,12 +894,11 @@ button.mini{padding:6px 11px;font-size:12.5px}
 #listaTopo{display:grid;gap:10px;margin-bottom:10px}
 #listaTopo[hidden]{display:none}
 #listaTopo .dois{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.lst-card{position:relative;background:linear-gradient(135deg,#14524a,#2f7d6b);color:#fff;border-radius:18px;padding:14px 40px 14px 12px;min-width:0;display:grid;box-shadow:var(--shadow)}
+.lst-card{position:relative;background:linear-gradient(135deg,#4338ca,#6d28d9);color:#fff;border-radius:18px;padding:14px 40px 14px 12px;min-width:0;display:grid;box-shadow:var(--shadow)}
 .lst-card b{font-size:clamp(13px,4.1vw,19px);font-variant-numeric:tabular-nums;white-space:nowrap}
 .lst-card small{color:rgba(255,255,255,.88)}
 .lst-ico{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
-.lst-card.pendente{background:linear-gradient(135deg,#a3541f,#c96f3b)}
-.lst-ico.ok{background:#2e7d4f}.lst-ico.pend{background:#d97706;font-size:19px}
+.lst-ico.ok{background:#16a34a}.lst-ico.pend{background:#d97706;font-size:19px}
 #lstResumo{border:none;background:none;color:var(--acc);font-weight:700;font-size:16px}
 .lst-dia{display:flex;align-items:flex-end;gap:12px;margin-top:6px}
 .lst-dia div{text-align:center;line-height:1.1;min-width:38px}
@@ -1106,7 +1105,7 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
     <div id="listaTopo">
       <input id="busca" type="search" aria-label="Buscar pedido" placeholder="Item, cliente, valor ou código">
       <div class="dois"><select id="fStatus" aria-label="Status"></select><select id="fPeriodo" aria-label="Período"><option value="">Todo o período</option><option value="ano">Neste ano</option><option value="mes">Neste mês</option></select></div>
-      <div class="dois"><div class="lst-card"><b id="lstTotal"></b><small id="lstTotalSub"></small><span class="lst-ico ok">$</span></div><div class="lst-card pendente"><b id="lstPend"></b><small id="lstPendSub"></small><span class="lst-ico pend">◷</span></div></div>
+      <div class="dois"><div class="lst-card"><b id="lstTotal"></b><small id="lstTotalSub"></small><span class="lst-ico ok">$</span></div><div class="lst-card"><b id="lstPend"></b><small id="lstPendSub"></small><span class="lst-ico pend">◷</span></div></div>
       <div class="linha"><span id="lstQtd"></span><button type="button" id="lstResumo">Resumo</button></div>
     </div>
     <div id="mergeBanner" class="merge-banner" hidden>
