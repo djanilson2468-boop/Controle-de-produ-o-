@@ -3955,7 +3955,8 @@ function initApp(){
    if(blob)imagem=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=()=>res('');fr.readAsDataURL(blob)});
    const codigo=pixCopiaCola(l);
    const falta=faltaDe(l);
-   const texto=codigo?`*Pagamento via Pix*\n${pix.nome||''}\nFalta do pedido: *${brl(falta)}*\n\nToque no botão abaixo, copie o código e cole no aplicativo do seu banco. O valor já vai preenchido.`:'Recibo do pedido';
+   const pago=recebidoDe(l),total=totalDe(l);
+   const texto=codigo?`*Pagamento via Pix*\n${pix.nome||''}\nTotal do pedido: ${brl(total)}${pago>0?`\nJá pago: ${brl(pago)}\nSaldo restante: *${brl(falta)}*`:`\nValor a pagar: *${brl(falta)}*`}\n\nToque no botão abaixo, copie o código e cole no aplicativo do seu banco. O valor já vai preenchido com o saldo restante.`:'Recibo do pedido';
    const r=await fetch('https://controle-producao.floot.app/_api/whatsapp/enfileirar',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({segredo:'accfa09020c936a80f393cb1af172fd6',numero:tel,texto,codigo,imagem,legenda:'Recibo do pedido'})});
    if(!r.ok)throw new Error('falha');
    $('rmsg').textContent='Enviado! O cliente recebe em alguns segundos.';
