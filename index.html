@@ -3956,7 +3956,7 @@ function initApp(){
    const codigo=pixCopiaCola(l);
    const falta=faltaDe(l);
    const texto=codigo?`*Pagamento via Pix*\n${pix.nome||''}\nFalta do pedido: *${brl(falta)}*\n\nToque no botão abaixo, copie o código e cole no aplicativo do seu banco. O valor já vai preenchido.`:'Recibo do pedido';
-   const r=await fetch('https://controle-producao.floot.app/_api/whatsapp/enfileirar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({segredo:'accfa09020c936a80f393cb1af172fd6',numero:tel,texto,codigo,imagem,legenda:'Recibo do pedido'})});
+   const r=await fetch('https://controle-producao.floot.app/_api/whatsapp/enfileirar',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({segredo:'accfa09020c936a80f393cb1af172fd6',numero:tel,texto,codigo,imagem,legenda:'Recibo do pedido'})});
    if(!r.ok)throw new Error('falha');
    $('rmsg').textContent='Enviado! O cliente recebe em alguns segundos.';
   }catch(e){$('rmsg').textContent='Não foi possível enviar. Tente o Compartilhar.'}
