@@ -1037,6 +1037,15 @@ nav.abas button.aba-plus .plus-bolha{background:var(--acc3);box-shadow:0 6px 16p
 .cad-switcher button[aria-current="true"]{background:linear-gradient(135deg,var(--acc),var(--acc2));color:var(--accfg);box-shadow:0 4px 12px -5px var(--acc)}
 button.acao-item{background:var(--bg);border-color:var(--line)}
 .fin-liq-card{background:linear-gradient(125deg,#123f36 0%,#14524a 58%,#2f7d6b 100%)!important}
+#menuConfig{position:fixed;top:calc(9px + env(safe-area-inset-top,0px));right:14px;z-index:25;display:inline-flex;align-items:center;justify-content:center;width:42px;height:38px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+#menuConfig svg{width:20px;height:20px}
+#configSheet{position:fixed;inset:0;z-index:36;background:rgba(15,17,30,.52);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center}
+#configSheet[hidden]{display:none}
+#configSheet .cartao{background:var(--card);border-radius:var(--radius) var(--radius) 0 0;padding:18px 16px calc(24px + env(safe-area-inset-bottom,0px));width:100%;max-width:640px;display:grid;gap:10px;box-shadow:0 -12px 32px rgba(0,0,0,.25)}
+.config-item{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px;border-radius:var(--radius-sm);background:var(--bg);border:1px solid var(--line);color:var(--fg);font:inherit}
+.config-item b{display:block;font-size:15px}
+.config-item small{color:var(--mut)}
+.config-valor{font-weight:700;color:var(--acc2);white-space:nowrap}
 #olhoValores{position:fixed;top:calc(9px + env(safe-area-inset-top,0px));right:118px;z-index:25;display:inline-flex;align-items:center;justify-content:center;width:38px;height:36px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
 #olhoValores svg{width:19px;height:19px}
 body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
@@ -1078,9 +1087,7 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
 </section>
 
 <div id="appConteudo">
-  <button type="button" id="olhoValores" aria-label="Ocultar valores" title="Ocultar/mostrar valores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button>
-  <button type="button" id="temaControle" aria-label="Alternar tema" title="Alternar tema claro/escuro">
-<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2"/></svg><span>Auto</span></button>
+  <button type="button" id="menuConfig" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
 <nav class="abas" aria-label="Navegação principal">
     <button type="button" id="abaLista" aria-current="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
@@ -1380,6 +1387,28 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
   <button type="button" class="mini" id="btnGoogleSair">Sair</button>
 </div>
 </main>
+
+<!-- Configurações do app -->
+<div id="configSheet" hidden role="dialog" aria-modal="true" aria-labelledby="configTitulo">
+  <div class="cartao">
+    <div class="linha">
+      <h2 id="configTitulo">Configurações</h2>
+      <button type="button" id="configFechar" aria-label="Fechar">✕</button>
+    </div>
+    <button type="button" class="config-item" id="configTema">
+      <span><b>Tema</b><small>Claro, escuro ou automático</small></span>
+      <span class="config-valor" id="configTemaValor">Auto</span>
+    </button>
+    <button type="button" class="config-item" id="configValores">
+      <span><b>Ocultar valores</b><small>Esconde os valores em R$ da tela</small></span>
+      <span class="config-valor" id="configValoresValor">Não</span>
+    </button>
+    <button type="button" class="config-item" id="configSair">
+      <span><b>Sair da conta</b><small>Voltar para a tela de login</small></span>
+      <span class="config-valor">Sair</span>
+    </button>
+  </div>
+</div>
 
 <!-- Modal de ações rápidas ao clicar no botão central "+" -->
 <div id="acaoSheet" hidden role="dialog" aria-modal="true" aria-labelledby="acaoTitulo">
@@ -4229,7 +4258,7 @@ setTimeout(()=>{if(!appIniciado)initApp()},0);
 </script>
 <script id="tema-industrial-script">
 (()=>{
- const root=document.documentElement,btn=document.getElementById('temaControle');
+ const root=document.documentElement,btn=document.getElementById('configTema');
  if(!btn)return;
  let tema='system';
  try{tema=localStorage.getItem('controleProducaoTema')||'system'}catch(e){}
@@ -4237,12 +4266,8 @@ setTimeout(()=>{if(!appIniciado)initApp()},0);
   if(tema==='system')root.removeAttribute('data-theme');else root.setAttribute('data-theme',tema);
   const escuro=tema==='dark'||(tema==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
   const texto=tema==='system'?'Auto':escuro?'Escuro':'Claro';
-  btn.querySelector('span').textContent=texto;
+  document.getElementById('configTemaValor').textContent=texto;
   btn.setAttribute('aria-label','Tema atual: '+texto+'. Toque para alternar.');
-  btn.title='Tema atual: '+texto+' — toque para alternar';
-  btn.querySelector('svg').innerHTML=escuro
-   ?'<path d="M20.5 15.5A8.5 8.5 0 0 1 8.5 3.5 8.5 8.5 0 1 0 20.5 15.5Z"/>'
-   :'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>';
  };
  aplicar();
  btn.addEventListener('click',()=>{
@@ -4266,7 +4291,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 <script>
 /* Botão olho: oculta os valores em R$ da tela */
 (function(){
- const btn=document.getElementById('olhoValores');
+ const btn=document.getElementById('configValores');
+ const folha=document.getElementById('configSheet');
+ document.getElementById('menuConfig').addEventListener('click',()=>{folha.hidden=false});
+ document.getElementById('configFechar').addEventListener('click',()=>{folha.hidden=true});
+ folha.addEventListener('click',e=>{if(e.target===folha)folha.hidden=true});
+ document.getElementById('configSair').addEventListener('click',async()=>{folha.hidden=true;try{await window.firebase.auth().signOut()}catch(e){}});
  const olhoAberto='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
  const olhoFechado='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>';
  function marcar(raiz){
@@ -4293,7 +4323,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
  obs.observe(document.body,{childList:true,subtree:true,characterData:true});
  function aplicar(oculto){
   document.body.classList.toggle('valores-ocultos',oculto);
-  btn.innerHTML=oculto?olhoFechado:olhoAberto;
+  document.getElementById('configValoresValor').textContent=oculto?'Sim':'Não';
   btn.setAttribute('aria-label',oculto?'Mostrar valores':'Ocultar valores');
   try{localStorage.setItem('valoresOcultos',oculto?'1':'0')}catch(e){}
   if(oculto)marcar(document.body);
