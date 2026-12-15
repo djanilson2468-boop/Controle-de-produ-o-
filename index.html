@@ -1406,6 +1406,10 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
       <span><b>WhatsApp de envio</b><small id="configWhatsSub">Número que envia recibos e o botão Pix</small></span>
       <span class="config-valor" id="configWhatsValor">…</span>
     </button>
+    <button type="button" class="config-item" id="configDigital">
+      <span><b>Bloqueio por digital</b><small>Pede sua digital ao abrir o app neste celular</small></span>
+      <span class="config-valor" id="configDigitalValor">Não</span>
+    </button>
     <button type="button" class="config-item" id="configSair">
       <span><b>Sair da conta</b><small>Voltar para a tela de login</small></span>
       <span class="config-valor">Sair</span>
@@ -4357,6 +4361,84 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
  btn.addEventListener('click',()=>aplicar(!document.body.classList.contains('valores-ocultos')));
  let inicial=false;try{inicial=localStorage.getItem('valoresOcultos')==='1'}catch(e){}
  aplicar(inicial);
+})();
+</script>
+
+<!-- Bloqueio por digital -->
+<div id="travaDigital" hidden style="position:fixed;inset:0;z-index:9999;background:#173f35;color:#f2ead9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center">
+  <div style="font-size:52px">🔒</div>
+  <h2 style="margin:0">Controle de Produção</h2>
+  <p style="margin:0;opacity:.85">Use sua digital para entrar</p>
+  <button type="button" id="travaDesbloquear" style="background:#c96f3b;color:#fff;border:0;border-radius:12px;padding:14px 28px;font-size:16px;font-weight:700">Usar digital</button>
+  <button type="button" id="travaSenha" style="background:transparent;color:#f2ead9;border:1px solid rgba(242,234,217,.5);border-radius:12px;padding:10px 22px;font-size:14px">Entrar com e-mail e senha</button>
+  <p id="travaMsg" style="margin:0;min-height:20px;font-size:14px"></p>
+</div>
+<script>
+(function(){
+ const CHAVE='bloqueioDigitalCred';
+ const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+ const deB64=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+ const desafio=()=>crypto.getRandomValues(new Uint8Array(32));
+ async function registrar(){
+  const cred=await navigator.credentials.create({publicKey:{
+   challenge:desafio(),
+   rp:{name:'Controle de Produção'},
+   user:{id:desafio(),name:'usuario',displayName:'Usuário'},
+   pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+   authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},
+   timeout:60000
+  }});
+  localStorage.setItem(CHAVE,b64(cred.rawId));
+ }
+ async function verificar(){
+  const id=localStorage.getItem(CHAVE);
+  if(!id)throw new Error('sem credencial');
+  await navigator.credentials.get({publicKey:{
+   challenge:desafio(),
+   allowCredentials:[{type:'public-key',id:deB64(id)}],
+   userVerification:'required',
+   timeout:60000
+  }});
+ }
+ const trava=document.getElementById('travaDigital');
+ const msg=document.getElementById('travaMsg');
+ async function tentar(){
+  msg.textContent='';
+  try{await verificar();trava.hidden=true}
+  catch(e){msg.textContent='Não foi possível confirmar a digital. Tente de novo.'}
+ }
+ if(localStorage.getItem(CHAVE)){
+  trava.hidden=false;
+  document.getElementById('travaDesbloquear').addEventListener('click',tentar);
+  tentar();
+ }
+ document.getElementById('travaSenha').addEventListener('click',async()=>{
+  localStorage.removeItem(CHAVE);
+  trava.hidden=true;
+  try{await window.firebase.auth().signOut()}catch(e){}
+  location.reload();
+ });
+ const btn=document.getElementById('configDigital');
+ const val=document.getElementById('configDigitalValor');
+ function atualizar(){val.textContent=localStorage.getItem(CHAVE)?'Sim':'Não'}
+ atualizar();
+ btn.addEventListener('click',async()=>{
+  if(localStorage.getItem(CHAVE)){
+   if(confirm('Desligar o bloqueio por digital neste celular?')){
+    try{await verificar();localStorage.removeItem(CHAVE);atualizar()}
+    catch(e){alert('Confirme sua digital para desligar.')}
+   }
+   return;
+  }
+  if(!window.PublicKeyCredential){alert('Este aparelho/navegador não suporta bloqueio por digital.');return}
+  try{
+   const disp=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+   if(!disp){alert('Não encontrei leitor de digital neste aparelho. Cadastre sua digital nas configurações do celular e tente de novo.');return}
+   await registrar();
+   atualizar();
+   alert('Bloqueio por digital ligado. Ao abrir o app, ele vai pedir sua digital.');
+  }catch(e){alert('Não foi possível ligar o bloqueio por digital.')}
+ });
 })();
 </script>
 </body>
