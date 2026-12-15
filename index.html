@@ -1724,7 +1724,7 @@ function registrarPagto(forma){
  if(valor>resta)return $('pagtoMsg').textContent=`O valor passa do restante (${brl(resta)}).`;
  if(!em)return $('pagtoMsg').textContent='Informe a data e a hora.';
  const pagamentos=[...pagamentosDe(l),{forma,valor,em,por:operadorAtual()}];
- let status=valor<resta?'Aguardando Pagamento':'Pago';
+ let status=valor<resta?'Aguardando Pagamento':'Finalizado';
  if(['Finalizado',...(pagtoViaStatus?[]:['Em Expedição'])].includes(stv(l)))status=stv(l);
  const evPag={tipo:'pagamento',titulo:`Pagamento (${forma} · ${brl(valor)})`,em,por:operadorAtual()};
  const hist=[...(l.historico||[]),evPag];
