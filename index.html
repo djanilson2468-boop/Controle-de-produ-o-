@@ -1014,11 +1014,7 @@ html:has(#mqDiaPop[open]),html:has(#mqDiaPop[open]) body,html:has(#mqCliPop[open
 #mqCliLista .inicial{flex:none;display:grid;place-items:center;width:44px;height:44px;object-fit:cover;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:700;font-size:.95rem}
 #mqCliPop .rodape{position:sticky;bottom:0;padding:12px 18px 16px;background:var(--card);border-top:1px solid var(--line)}
 #mqCliFechar{width:100%}
-/* Janela da semana no Financeiro */
-#finSemPop{width:min(460px,calc(100vw - 24px));max-height:85vh;margin:auto;padding:16px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:inherit;overflow:auto;overscroll-behavior:contain}
-#finSemPop[open]{display:grid;gap:12px}
-#finSemPop::backdrop{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);touch-action:none}
-html:has(#finSemPop[open]),html:has(#finSemPop[open]) body{overflow:hidden;overscroll-behavior:none}
+/* Semana no Financeiro */
 #finSemDet table{width:100%}
 </style>
 <style id="repaginacao-industrial">
@@ -1324,12 +1320,6 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
       <b id="finLiquido">R$ 0,00</b>
       <small style="color:rgba(255,255,255,.84)" id="finLiquidoSub">Entradas − saídas</small>
     </section>
-    <button type="button" class="pri" id="finSemAbrir" style="width:100%">Semana: segunda a sexta</button>
-    <dialog id="finSemPop" aria-label="Produção de segunda a sexta">
-      <div class="linha"><button type="button" id="finSemAnt" aria-label="Semana anterior">‹</button><b id="finSemTitulo"></b><button type="button" id="finSemProx" aria-label="Próxima semana">›</button></div>
-      <div id="finSemDet" style="display:grid;gap:8px"></div>
-      <button type="button" id="finSemFechar" style="width:100%">Fechar</button>
-    </dialog>
     <section class="box">
       <h2>Por status</h2>
       <div id="finStatus" style="display:grid;gap:7px"></div>
@@ -1338,6 +1328,11 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
       <label>Buscar cliente<input id="finBusca" type="search" placeholder="Nome do cliente"></label>
       <h2>Por cliente</h2>
       <div id="finClientes" style="display:grid;gap:10px"></div>
+    </section>
+    <section class="box" id="finSemana">
+      <h2>Segunda a sexta</h2>
+      <div class="linha"><button type="button" id="finSemAnt" aria-label="Semana anterior">‹</button><b id="finSemTitulo"></b><button type="button" id="finSemProx" aria-label="Próxima semana">›</button></div>
+      <div id="finSemDet" style="display:grid;gap:8px"></div>
     </section>
   </div>
 
@@ -2907,7 +2902,7 @@ function renderSemana(){
   ...(semPreco?[el('small',`${semPreco} peça${semPreco===1?'':'s'} sem preço cadastrado, fora do valor. Cadastre o valor do modelo em Cadastros.`,'mut')]:[]));
 }
 function renderFin(){
- if($('finSemPop').open)renderSemana();
+ renderSemana();
  const q=norm($('finBusca').value);
  let pendenteEntrada=0,pago=0;
  const porStatus=new Map(STATUS.map(n=>[n,0]));
@@ -3729,10 +3724,8 @@ function initApp(){
  $('mqCliente').onkeydown=e=>{if(e.key==='Enter'||e.key===' ')abrirClientes(e)};
  $('mqCliBusca').oninput=listarClientesMq;
  $('mqCliFechar').onclick=()=>$('mqCliPop').close();
- $('finSemAbrir').onclick=()=>{semanaRef=segundaDe(hoje());renderSemana();$('finSemPop').showModal()};
- $('finSemAnt').onclick=()=>{semanaRef=somaDias(semanaRef,-7);renderSemana()};
- $('finSemProx').onclick=()=>{semanaRef=somaDias(semanaRef,7);renderSemana()};
- $('finSemFechar').onclick=()=>$('finSemPop').close();
+ $('finSemAnt').onclick=()=>{semanaRef=somaDias(semanaRef||segundaDe(hoje()),-7);renderSemana()};
+ $('finSemProx').onclick=()=>{semanaRef=somaDias(semanaRef||segundaDe(hoje()),7);renderSemana()};
  [...document.querySelectorAll('#maqAbas button')].forEach(b=>{
   b.onclick=()=>{
    [...document.querySelectorAll('#maqAbas button')].forEach(x=>x.toggleAttribute('aria-current',x===b));
