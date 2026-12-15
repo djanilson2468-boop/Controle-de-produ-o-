@@ -3991,8 +3991,8 @@ function initApp(){
    const codigo=pixCopiaCola(l);
    const falta=faltaDe(l);
    const pago=recebidoDe(l),total=totalDe(l);
-   const texto=codigo?`*Pagamento via Pix*\n${pix.nome||''}\nTotal do pedido: ${brl(total)}${pago>0?`\nJá pago: ${brl(pago)}\nSaldo restante: *${brl(falta)}*`:`\nValor a pagar: *${brl(falta)}*`}\n\nToque no botão abaixo, copie o código e cole no aplicativo do seu banco. O valor já vai preenchido com o saldo restante.`:'Recibo do pedido';
-   await window.firebase.firestore().collection('whatsappFila').add({tipo:'envio',numero:tel,texto,codigo,imagem,criadoEm:Date.now()});
+   const texto=codigo?`*Pagamento via Pix*\n${pix.nome||''}\nTotal do pedido: ${brl(total)}${pago>0?`\nJá pago: ${brl(pago)}\nSaldo restante: *${brl(falta)}*`:`\nValor a pagar: *${brl(falta)}*`}\n\nToque em *Copiar chave Pix* no cartão abaixo e cole no aplicativo do seu banco. O valor já vai preenchido com o saldo restante.`:'Recibo do pedido';
+   await window.firebase.firestore().collection('whatsappFila').add({tipo:'envio',numero:tel,texto,codigo,imagem,nomePix:pix.nome||'',criadoEm:Date.now()});
    $('rmsg').textContent='Enviado! O cliente recebe em alguns segundos.';
   }catch(e){$('rmsg').textContent='Não foi possível enviar. Tente o Compartilhar.'}
   $('enviarWhats').disabled=false;
