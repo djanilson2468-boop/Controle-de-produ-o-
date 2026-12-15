@@ -4266,10 +4266,16 @@ setTimeout(()=>{if(!appIniciado)initApp()},0);
   const splash = document.getElementById('splashAbertura');
   if (!splash) return;
 
-  window.setTimeout(() => {
-    splash.classList.add('saindo');
-    window.setTimeout(() => splash.remove(), 700);
-  }, 2000);
+  const inicio = Date.now();
+  const sair = () => { splash.classList.add('saindo'); splash.remove(); };
+  const tentar = () => {
+    const gate = document.getElementById('loginGate');
+    const pronto = !gate || !gate.classList.contains('verificando');
+    if (pronto && Date.now() - inicio >= 2000) sair();
+    else if (Date.now() - inicio > 8000) sair();
+    else window.setTimeout(tentar, 150);
+  };
+  tentar();
 })();
 </script>
 <script id="tema-industrial-script">
