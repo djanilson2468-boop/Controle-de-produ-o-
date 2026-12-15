@@ -4455,10 +4455,9 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
  let escondidoEm=0;
  document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){escondidoEm=Date.now();return}
-  if(document.visibilityState==='visible'&&escondidoEm&&Date.now()-escondidoEm>5000){
-   const folhaAberta=[...document.querySelectorAll('[id$="Sheet"]')].some(el=>!el.hidden);
-   const digitando=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
-   if(!folhaAberta&&!digitando)location.reload();
+  if(document.visibilityState==='visible'&&escondidoEm&&Date.now()-escondidoEm>3000){
+   const db=window.firebase?.firestore?.();
+   if(db)db.disableNetwork().then(()=>db.enableNetwork()).catch(()=>{});
   }
  });
 })();
