@@ -981,8 +981,13 @@ main:has(#telaCli[hidden]):has(#telaFunc[hidden]):has(#telaDesp[hidden]) #contaB
   visibility: hidden;
   pointer-events: none;
 }
-#splashAbertura img{transition:transform 650ms cubic-bezier(.4,0,.2,1)}
-#splashAbertura.saindo img{transform:scale(1.06)}
+.abertura-leve{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#f2ead9}
+.abertura-icone{font-size:64px;animation:pulsoAbertura 1.2s ease-in-out infinite}
+.abertura-nome{font:800 26px/1.2 system-ui,sans-serif;letter-spacing:.3px}
+.abertura-barra{width:150px;height:5px;border-radius:99px;background:rgba(242,234,217,.25);overflow:hidden}
+.abertura-barra span{display:block;height:100%;width:40%;border-radius:99px;background:#c96f3b;animation:correBarra 1s ease-in-out infinite}
+@keyframes pulsoAbertura{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes correBarra{0%{transform:translateX(-100%)}100%{transform:translateX(375%)}}
 main{animation:entraApp 650ms cubic-bezier(.4,0,.2,1) both}
 @keyframes entraApp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #splashAbertura img {
@@ -1067,7 +1072,11 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
 <body class="deslogado">
 <!-- Adicionar imediatamente depois da tag <body> existente -->
 <div id="splashAbertura" role="img" aria-label="Controle de Produção">
-  <img src="assets/splash-screen.jpg" alt="Controle de Produção" width="864" height="1530" fetchpriority="high">
+  <div class="abertura-leve">
+    <div class="abertura-icone">👕</div>
+    <div class="abertura-nome">Controle de Produção</div>
+    <div class="abertura-barra"><span></span></div>
+  </div>
 </div>
 
 <main>
@@ -4262,7 +4271,7 @@ setTimeout(()=>{if(!appIniciado)initApp()},0);
   window.setTimeout(() => {
     splash.classList.add('saindo');
     window.setTimeout(() => splash.remove(), 700);
-  }, 1000);
+  }, 450);
 })();
 </script>
 <script id="tema-industrial-script">
