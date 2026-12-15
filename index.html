@@ -4303,7 +4303,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   const st=await statusWhats();
   const val=document.getElementById('configWhatsValor'),sub=document.getElementById('configWhatsSub');
   if(!st){val.textContent='—';sub.textContent='Toque para trocar o número de envio';return null}
-  if(st.codigoPareamento){val.textContent=st.codigoPareamento;sub.textContent='Código de pareamento para '+(fmtNum(st.numeroPareando)||'novo número')+': WhatsApp > Aparelhos conectados > Conectar aparelho > Conectar com número de telefone'}
+  if(st.qrPareamento){val.innerHTML='<img alt="QR de pareamento" style="width:180px;height:180px;background:#fff;padding:6px;border-radius:8px" src="data:image/png;base64,'+st.qrPareamento+'">';sub.textContent='Escaneie com o WhatsApp do novo número: Aparelhos conectados > Conectar aparelho'}
+  else if(st.codigoPareamento){val.textContent=st.codigoPareamento;sub.textContent='Código de pareamento para '+(fmtNum(st.numeroPareando)||'novo número')+': WhatsApp > Aparelhos conectados > Conectar aparelho > Conectar com número de telefone'}
   else if(st.conectado){val.textContent=fmtNum(st.numero);sub.textContent='Conectado. Toque para trocar o número'}
   else{val.textContent='Desconectado';sub.textContent='Toque para conectar um número'}
   return st;
@@ -4314,11 +4315,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   if(!novo)return;
   const dig=novo.replace(/\D/g,'');
   if(dig.length<10)return alert('Número inválido. Digite com DDD, ex.: 81 99999-9999');
-  if(!confirm('Trocar o WhatsApp de envio para '+fmtNum(dig)+'? O número atual será desconectado e você vai precisar digitar um código de pareamento no WhatsApp do novo número.'))return;
+  if(!confirm('Trocar o WhatsApp de envio para '+fmtNum(dig)+'? O número atual será desconectado e você vai precisar escanear um QR Code com o WhatsApp do novo número.'))return;
   try{
    await window.firebase.firestore().collection('whatsappFila').add({tipo:'trocar',numero:dig,criadoEm:Date.now()});
-   alert('Pedido enviado. Em alguns segundos o código de pareamento aparece aqui nas Configurações, no item WhatsApp de envio.');
-   for(let i=0;i<12;i++){await new Promise(res=>setTimeout(res,5000));const st=await atualizarWhats();if(st&&st.codigoPareamento)break}
+   alert('Pedido enviado. Em alguns segundos o QR Code aparece aqui nas Configurações, no item WhatsApp de envio. Escaneie com o novo número.');
+   for(let i=0;i<24;i++){await new Promise(res=>setTimeout(res,5000));const st=await atualizarWhats();if(st&&(st.qrPareamento||st.codigoPareamento))break}
   }catch(e){alert('Não foi possível pedir a troca agora. Tente de novo em instantes.')}
  });
  document.getElementById('configSair').addEventListener('click',async()=>{folha.hidden=true;try{await window.firebase.auth().signOut()}catch(e){}});
