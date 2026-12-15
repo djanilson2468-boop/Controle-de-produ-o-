@@ -42,18 +42,24 @@ h1{margin:0;font-size:26px;letter-spacing:.5px}
 const q=new URLSearchParams(location.search);
 const nome=q.get('nome')||'cliente';
 const modelo=q.get('modelo')||'Camisetas personalizadas';
-const total=Number(q.get('total'))||50;
-const prontas=Math.min(total,Number(q.get('prontas'))||0);
+const total=Number(q.get('total'))||0;
+const prontas=Number(q.get('prontas'))||0;
 const previsao=q.get('previsao')||'a combinar';
 const status=q.get('status')||'✅ Seu corte entrou em produção!';
 document.getElementById('nome').textContent=nome;
 document.getElementById('modelo').textContent=modelo;
-document.getElementById('qtd').textContent=total+' peças';
+document.getElementById('qtd').textContent=total?total+' peças':'a confirmar no fim do corte';
 document.getElementById('status').textContent=status;
 document.getElementById('previsao').textContent=previsao;
 const pct=total?Math.round(prontas/total*100):0;
-document.getElementById('pecas').textContent=prontas+' de '+total+' peças prontas';
-document.getElementById('pct').textContent=pct+'% concluído';
+if(total){
+ document.getElementById('pecas').textContent=prontas+' de '+total+' peças prontas';
+ document.getElementById('pct').textContent=pct+'% concluído';
+}else{
+ document.getElementById('pecas').textContent=prontas+' peças já prontas';
+ document.getElementById('pct').textContent='e contando... 🪡';
+ document.querySelector('.barra').style.display='none';
+}
 document.getElementById('atualizado').textContent='Atualizado em '+new Date().toLocaleString('pt-BR');
 requestAnimationFrame(()=>{document.getElementById('preenchimento').style.width=pct+'%'});
 </script>
