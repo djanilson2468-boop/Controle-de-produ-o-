@@ -1509,14 +1509,14 @@ const STATUS_CFG=[
  {oculto:true,nome:'Orçamento',icone:'orcamento',c1:'#a78bfa',c2:'#6d28d9'},
  {nome:'Confirmado',icone:'confirmado',c1:'#2dd4bf',c2:'#0f766e'},
  {nome:'Aguardando Pagamento',icone:'aguardando',c1:'#fb923c',c2:'#c2410c'},
- {nome:'Pago',icone:'pago',c1:'#34d399',c2:'#047857'},
+ {oculto:true,nome:'Pago',icone:'pago',c1:'#34d399',c2:'#047857'},
  {nome:'Finalizado',icone:'finalizado',c1:'#818cf8',c2:'#3730a3'},
  {oculto:true,nome:'Cancelado',icone:'cancelado',c1:'#fb7185',c2:'#be123c'},
  {oculto:true,nome:'Em Expedição',icone:'expedicao',c1:'#60a5fa',c2:'#1d4ed8'},
 ];
 const STATUS=STATUS_CFG.map(x=>x.nome);
 const STATUS_ESCOLHA=STATUS_CFG.filter(x=>!x.oculto).map(x=>x.nome);
-const stv=l=>l?.status==='Pendente'?'Em Produção':STATUS.includes(l?.status)?l.status:'Em Produção';
+const stv=l=>l?.status==='Pendente'?'Em Produção':l?.status==='Pago'?'Finalizado':STATUS.includes(l?.status)?l.status:'Em Produção';
 const statusCfg=nome=>STATUS_CFG.find(x=>x.nome===nome)||STATUS_CFG[0];
 
 // Ícones de status: Font Awesome Free (CC BY 4.0, fontawesome.com/license/free)
