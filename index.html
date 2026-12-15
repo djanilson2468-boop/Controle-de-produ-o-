@@ -1384,7 +1384,6 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
 
 <div class="conta-box" id="contaBox">
   <div class="conta-info"><b id="contaNome">Minha conta</b><span id="contaEmail"></span></div>
-  <button type="button" class="mini" id="btnGoogleSair">Sair</button>
 </div>
 </main>
 
@@ -3608,7 +3607,6 @@ async function inicializarFirebaseEmSegundoPlano(){
     $('appConteudo').hidden=false;
     $('contaNome').textContent=user.displayName||'Minha conta';
     $('contaEmail').textContent=user.email||'';
-    $('btnGoogleSair').textContent='Sair';
     iniciarAppDados();
    }else{
     limparListeners();
@@ -4095,8 +4093,7 @@ function initApp(){
 
   addEventListener('click',e=>{
    restaurando=false;
-   if(e.target.closest?.('#btnGoogleSair')){history.replaceState(null,'');return}
-   solto=false;aviso.hidden=true;
+      solto=false;aviso.hidden=true;
    peloMenu=!!e.target.closest?.('nav.abas,#tabCadCli,#tabCadFunc,#tabCadDesp,#lstResumo');
    if(logado()&&!history.state?.v){const v=vista();history.pushState({v,ant:null},'')}
    setTimeout(sincronizar);
@@ -4139,10 +4136,6 @@ function initApp(){
   $('loginAviso').textContent='';
   $('appConteudo').hidden=true;
   $('loginGate').hidden=false;
- };
- $('btnGoogleSair').onclick=async()=>{
-  try{await window.firebase.auth().signOut()}catch(e){}
-  location.reload();
  };
  $('btnGoogleLogin').onclick=async()=>{
   $('loginErro').textContent='';
