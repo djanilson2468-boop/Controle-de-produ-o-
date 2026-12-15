@@ -1229,7 +1229,7 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
       <label>Nome do cliente<input id="cliNome" maxlength="80" placeholder="Ex.: Loja da Maria"></label>
       <label>Foto ou logo (opcional)<input id="cliFoto" type="file" accept="image/*"></label>
       <div class="linha" id="cliFotoBox" hidden><img id="cliFotoVer" alt="Foto do cliente" style="width:72px;height:72px;border-radius:50%;object-fit:cover"><button type="button" id="cliFotoTirar">Remover foto</button></div>
-      <label>Telefone (opcional)<input id="cliTel" maxlength="20" placeholder="(00) 00000-0000" inputmode="tel"></label>
+      <label>WhatsApp do cliente<input id="cliTel" maxlength="20" placeholder="(00) 00000-0000" inputmode="tel"></label>
       <div><small>Tamanhos que este cliente compra</small><div id="cliTamGrade" style="display:grid;gap:6px"></div></div>
       <h2 style="font-size:15px">Modelos deste cliente</h2>
       <div class="dois">
@@ -1356,6 +1356,7 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
       </div>
       <div class="recibo-acoes-prim">
         <button type="button" class="pri" id="baixar">Compartilhar</button>
+        <button type="button" id="enviarWhats">Enviar pelo WhatsApp</button>
       </div>
       <small id="rmsg" role="status"></small>
     </section>
@@ -3939,6 +3940,28 @@ function initApp(){
   }catch(e){$('rmsg').textContent='Não foi possível salvar. Toque e segure na imagem para salvar.'}
  };
  $('baixar').onclick=compartilharImagem;
+ $('enviarWhats').onclick=async()=>{
+  const l=lotes.find(x=>x.id===reciboId);
+  if(!l)return;
+  const cli=clientes.find(c=>norm(c.nome)===norm(l.cliente||''));
+  let tel=String(cli?.tel||'').replace(/\D/g,'');
+  const digitado=prompt('WhatsApp do cliente (com DDD):',tel);
+  if(digitado===null)return;
+  tel=String(digitado).replace(/\D/g,'');
+  if(tel.length<10){$('rmsg').textContent='Número inválido. Confira o DDD e o número.';return}
+  $('enviarWhats').disabled=true;$('rmsg').textContent='Enviando pelo WhatsApp...';
+  try{
+   let imagem='';
+   if(blob)imagem=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]||'');fr.onerror=()=>res('');fr.readAsDataURL(blob)});
+   const codigo=pixCopiaCola(l);
+   const falta=faltaDe(l);
+   const texto=codigo?`*Pagamento via Pix*\n${pix.nome||''}\nFalta do pedido: *${brl(falta)}*\n\nToque no botão abaixo, copie o código e cole no aplicativo do seu banco. O valor já vai preenchido.`:'Recibo do pedido';
+   const r=await fetch('https://controle-producao.floot.app/api/whatsapp/enfileirar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({segredo:'accfa09020c936a80f393cb1af172fd6',numero:tel,texto,codigo,imagem,legenda:'Recibo do pedido'})});
+   if(!r.ok)throw new Error('falha');
+   $('rmsg').textContent='Enviado! O cliente recebe em alguns segundos.';
+  }catch(e){$('rmsg').textContent='Não foi possível enviar. Tente o Compartilhar.'}
+  $('enviarWhats').disabled=false;
+ };
  $('pixCopiar').onclick=async()=>{
   const codigo=$('pixCopiaCodigo').textContent;
   try{await navigator.clipboard.writeText(codigo);$('rmsg').textContent='Código Pix copiado.'}
