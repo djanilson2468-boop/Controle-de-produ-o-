@@ -4449,5 +4449,19 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
  });
 })();
 </script>
+
+<script>
+(function(){
+ let escondidoEm=0;
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){escondidoEm=Date.now();return}
+  if(document.visibilityState==='visible'&&escondidoEm&&Date.now()-escondidoEm>5000){
+   const folhaAberta=[...document.querySelectorAll('[id$="Sheet"]')].some(el=>!el.hidden);
+   const digitando=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);
+   if(!folhaAberta&&!digitando)location.reload();
+  }
+ });
+})();
+</script>
 </body>
 </html>
