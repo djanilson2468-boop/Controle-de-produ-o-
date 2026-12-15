@@ -1348,6 +1348,12 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
       <div class="recibo-preview-wrap">
         <img id="rimg" alt="Imagem do recibo">
       </div>
+      <div id="pixCopiaBox" hidden>
+        <h2>Pix copia e cola</h2>
+        <small class="mut" id="pixCopiaValor"></small>
+        <p id="pixCopiaCodigo" style="word-break:break-all;font-size:13px"></p>
+        <div class="linha"><button type="button" id="pixCopiar">Copiar código Pix</button></div>
+      </div>
       <div class="recibo-acoes-prim">
         <button type="button" class="pri" id="baixar">Compartilhar</button>
       </div>
@@ -1357,6 +1363,7 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
       <h2>Meus dados Pix</h2>
       <label>Nome de quem recebe<input id="pixNome" maxlength="80" placeholder="Seu nome ou da confecção"></label>
       <label>Chave Pix<input id="pixChave" maxlength="140" autocomplete="off" placeholder="CPF, CNPJ, celular, e-mail ou chave aleatória"></label>
+      <label>Cidade<input id="pixCidade" maxlength="40" placeholder="Sua cidade"></label>
       <div class="linha"><button type="button" class="pri" id="pixSalvar">Salvar Pix</button></div>
       <small id="pmsg" role="status"></small>
     </section>
@@ -2612,6 +2619,32 @@ function salvarImagem(nome){
  a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
+/* Pix copia e cola (BR Code) com o valor que falta do pedido */
+const crc16Pix=str=>{let crc=0xFFFF;for(let i=0;i<str.length;i++){crc^=str.charCodeAt(i)<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?((crc<<1)^0x1021):(crc<<1);crc&=0xFFFF}return crc.toString(16).toUpperCase().padStart(4,'0')};
+const campoPix=(id,v)=>id+String(v.length).padStart(2,'0')+v;
+const textoPix=(v,max)=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,'').trim().slice(0,max);
+function pixCopiaCola(l){
+ const falta=faltaDe(l);
+ if(!pix.chave||!(falta>0))return '';
+ const conta=campoPix('00','br.gov.bcb.pix')+campoPix('01',String(pix.chave).trim());
+ const txid=('PED'+String(l.id||'').replace(/[^A-Za-z0-9]/g,'')).slice(0,25);
+ let payload=campoPix('00','01')+campoPix('26',conta)+campoPix('52','0000')+campoPix('53','986')
+  +campoPix('54',falta.toFixed(2))+campoPix('58','BR')
+  +campoPix('59',textoPix(pix.nome,25)||'RECEBEDOR')
+  +campoPix('60',textoPix(pix.cidade,15)||'BRASIL')
+  +campoPix('62',campoPix('05',txid))+'6304';
+ return payload+crc16Pix(payload);
+}
+function atualizarPixCopiaCola(){
+ const l=lotes.find(x=>x.id===reciboId);
+ const codigo=l?pixCopiaCola(l):'';
+ $('pixCopiaBox').hidden=!codigo;
+ if(codigo){
+  $('pixCopiaValor').textContent='Valor que falta: '+brl(faltaDe(l))+' — vai junto no compartilhamento';
+  $('pixCopiaCodigo').textContent=codigo;
+ }
+ return codigo;
+}
 function montarRecibo(){
  const l=lotes.find(x=>x.id===reciboId);if(!l)return;
  const n=pecas(l),sub=subtotalDe(l),desc=descontoDe(l),tot=totalDe(l),lista=itens(l);
@@ -2833,6 +2866,7 @@ function desenhar(l){
  pintar(altura);
  const imgEl=$('rimg');
  if(imgEl&&imgEl.tagName==='IMG')imgEl.src=c.toDataURL('image/png');
+ atualizarPixCopiaCola();
  const ver=++versao;blob=null;
  if(typeof c.toBlob==='function')c.toBlob(x=>{if(ver===versao)blob=x},'image/png');
 }
@@ -3493,7 +3527,7 @@ function iniciarAppDados(){
   funcCol.onSnapshot(sn=>{funcionarios=sn.docs.map(d=>({...d.data(),id:d.id}));funcCarregado=true;renderFunc();autoLancarSemanal()},()=>{$('funcMsg').textContent='Não foi possível carregar os funcionários.'}),
   despCol.onSnapshot(sn=>{despesas=sn.docs.map(d=>({...d.data(),id:d.id}));despCarregado=true;renderDesp();autoLancarSemanal()},()=>{$('despMsg').textContent='Não foi possível carregar as despesas.'}),
   faltaCol.onSnapshot(sn=>{faltas=sn.docs.map(d=>({...d.data(),id:d.id}));faltaCarregado=true;renderFalta();autoLancarSemanal()},()=>{$('faltaMsg').textContent='Não foi possível carregar as faltas.'}),
-  pixDoc.onSnapshot(d=>{pix=d.exists?d.data():{};$('pixNome').value=pix.nome||'';$('pixChave').value=pix.chave||'';montarRecibo()},()=>{$('pmsg').textContent='Não foi possível carregar os dados Pix.'}),
+  pixDoc.onSnapshot(d=>{pix=d.exists?d.data():{};$('pixNome').value=pix.nome||'';$('pixChave').value=pix.chave||'';$('pixCidade').value=pix.cidade||'';montarRecibo()},()=>{$('pmsg').textContent='Não foi possível carregar os dados Pix.'}),
   col.onSnapshot(s=>{lotes=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>{if(e?.code==='permission-denied')return recusarAcesso();$('aviso').textContent='Não foi possível carregar as ordens.'})
  );
 }
@@ -3884,7 +3918,7 @@ function initApp(){
   // abre a tela de compartilhar do celular (WhatsApp, e-mail etc.)
   const arquivo=new File([blob],`recibo-${nome}.png`,{type:'image/png'});
   if(navigator.canShare?.({files:[arquivo]})){
-   try{await navigator.share({files:[arquivo],title:'Recibo do pedido'});$('rmsg').textContent='';return}
+   const codigo=l?pixCopiaCola(l):'';const texto=codigo?`Recibo do pedido\n\nPara pagar o valor que falta (${brl(faltaDe(l))}) no Pix, copie e cole este código no seu banco:\n\n${codigo}`:'Recibo do pedido';try{await navigator.share({files:[arquivo],title:'Recibo do pedido',text:texto});$('rmsg').textContent='';return}
    catch(e){if(e.name==='AbortError')return}
   }
   try{
@@ -3893,9 +3927,14 @@ function initApp(){
   }catch(e){$('rmsg').textContent='Não foi possível salvar. Toque e segure na imagem para salvar.'}
  };
  $('baixar').onclick=compartilharImagem;
+ $('pixCopiar').onclick=async()=>{
+  const codigo=$('pixCopiaCodigo').textContent;
+  try{await navigator.clipboard.writeText(codigo);$('rmsg').textContent='Código Pix copiado.'}
+  catch(e){$('rmsg').textContent='Não foi possível copiar. Segure no código para selecionar.'}
+ };
  $('voltar').onclick=()=>tela(false);
  $('pixSalvar').onclick=async()=>{
-  const d={nome:String($('pixNome').value||'').trim(),chave:String($('pixChave').value||'').trim()};
+  const d={nome:String($('pixNome').value||'').trim(),chave:String($('pixChave').value||'').trim(),cidade:String($('pixCidade').value||'').trim()};
   if(demoAtivo||!pixDoc){pix=d;montarRecibo();$('pmsg').textContent='Dados Pix salvos.';return}
   try{await pixDoc.set(d);pix=d;montarRecibo();$('pmsg').textContent='Dados Pix salvos.'}catch(e){$('pmsg').textContent='Não foi possível salvar. Tente de novo.'}
  };
