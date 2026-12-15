@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Controle de Produção</title>
 <link rel="manifest" href="manifest.json">
+<script>try{if(localStorage.getItem('valoresOcultos')==='1')document.documentElement.classList.add('valores-ocultos-cedo')}catch(e){}</script>
+<style>html.valores-ocultos-cedo body>*:not(#splashAbertura){visibility:hidden}</style>
 <link rel="preload" as="image" href="assets/splash-screen.jpg">
 <meta name="theme-color" content="#f4ecdf" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14201c" media="(prefers-color-scheme: dark)">
@@ -4365,6 +4367,8 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
  btn.addEventListener('click',()=>aplicar(!document.body.classList.contains('valores-ocultos')));
  let inicial=false;try{inicial=localStorage.getItem('valoresOcultos')==='1'}catch(e){}
  aplicar(inicial);
+ requestAnimationFrame(()=>{marcar(document.body);document.documentElement.classList.remove('valores-ocultos-cedo')});
+ setTimeout(()=>document.documentElement.classList.remove('valores-ocultos-cedo'),1500);
 })();
 </script>
 
