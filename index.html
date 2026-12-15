@@ -1497,7 +1497,7 @@ const dataHoraSec=ms=>{const d=new Date(ms);return `${d.toLocaleDateString('pt-B
 const paraCampo=ms=>{const d=new Date(ms);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 
 const STATUS_CFG=[
- {nome:'Pendente',icone:'clock',c1:'#fbbf24',c2:'#d97706'},
+ {nome:'Em Produção',icone:'clock',c1:'#fbbf24',c2:'#d97706'},
  {oculto:true,nome:'Orçamento',icone:'orcamento',c1:'#a78bfa',c2:'#6d28d9'},
  {nome:'Confirmado',icone:'confirmado',c1:'#2dd4bf',c2:'#0f766e'},
  {nome:'Aguardando Pagamento',icone:'aguardando',c1:'#fb923c',c2:'#c2410c'},
@@ -1508,7 +1508,7 @@ const STATUS_CFG=[
 ];
 const STATUS=STATUS_CFG.map(x=>x.nome);
 const STATUS_ESCOLHA=STATUS_CFG.filter(x=>!x.oculto).map(x=>x.nome);
-const stv=l=>STATUS.includes(l?.status)?l.status:'Pendente';
+const stv=l=>l?.status==='Pendente'?'Em Produção':STATUS.includes(l?.status)?l.status:'Em Produção';
 const statusCfg=nome=>STATUS_CFG.find(x=>x.nome===nome)||STATUS_CFG[0];
 
 // Ícones de status: Font Awesome Free (CC BY 4.0, fontawesome.com/license/free)
@@ -1728,7 +1728,7 @@ function excluirPagto(n){
  const l=pedidoPag();if(!l)return;
  const pagamentos=pagamentosDe(l).filter((_,i)=>i!==n);
  const dados={pagamentos,pagamento:null};
- if(['Pago','Finalizado'].includes(stv(l)))dados.status=pagamentos.length?'Aguardando Pagamento':'Pendente';
+ if(['Pago','Finalizado'].includes(stv(l)))dados.status=pagamentos.length?'Aguardando Pagamento':'Em Produção';
  salvarStatus(l.id,dados);
  mostrarPagto();
 }
@@ -2007,14 +2007,14 @@ function eventosTimelinePedido(l){
  const porPadrao=l.criadoPor||operadorAtual();
  let lista=[];
  if(Array.isArray(l.historico)&&l.historico.length){
-  lista=l.historico.map(ev=>({...ev}));
+  lista=l.historico.map(ev=>({...ev,titulo:ev.titulo==='Pendente'?'Em Produção':ev.titulo}));
  }else{
   const st=stv(l);
   if(l.editadoEm)lista.push({tipo:'editado',titulo:'Pedido editado',em:l.editadoEm,por:l.editadoPor||porPadrao});
   pagamentosDe(l).forEach(px=>{
    lista.push({tipo:'pagamento',titulo:`Pagamento (${px.forma} · ${brl(Number(px.valor)||0)})`,em:px.em||baseCriado+2000,por:px.por||porPadrao});
   });
-  if(st!=='Pendente'){
+  if(st!=='Em Produção'){
    lista.push({tipo:'status',titulo:st,em:baseCriado+1000,por:porPadrao});
   }
  }
@@ -2422,7 +2422,7 @@ function renderCliDetalhe(){
  const qtdTotalPecas=ordensAtivas.reduce((a,l)=>a+pecas(l),0);
 
  const pedidoAbertoPag=ordensAtivas.find(l=>faltaDe(l)>0)||ordensCli[0]||null;
- const statusAtual=pedidoAbertoPag?stv(pedidoAbertoPag):(faltaGeral>0?'Aguardando Pagamento':totalGeral>0?'Pago':'Pendente');
+ const statusAtual=pedidoAbertoPag?stv(pedidoAbertoPag):(faltaGeral>0?'Aguardando Pagamento':totalGeral>0?'Pago':'Em Produção');
  const numCod=pedidoAbertoPag&&pedidoAbertoPag.criado?String(pedidoAbertoPag.criado).slice(-4):(c.id?String(c.id).slice(-4).toUpperCase():'CLI');
  const dataRef=pedidoAbertoPag?.criado?dataHoraSec(pedidoAbertoPag.criado):(pedidoAbertoPag?.data?pedidoAbertoPag.data.split('-').reverse().join('/'):hoje().split('-').reverse().join('/'));
  const obsTexto=pedidoAbertoPag?.obs||((c.modelos||[]).length?`${c.modelos.length} modelo(s) cadastrado(s)`:'Cliente cadastrado');
@@ -3356,7 +3356,7 @@ function vincularPedidoDemo(cliente,ref,cor,tam,qtd){
   existente.modelo=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||ref);
  }else{
   id='demo-l-'+Date.now()+Math.random();
-  lotes=[{id,cliente,modelo:ref,data:hoje(),valor:preco,itens:[{modelo:ref,cor,valor:preco,qtd:{[tam]:qtd}}],etapa:'Corte',status:'Pendente',criado:Date.now(),criadoPor:operadorAtual()},...lotes];
+  lotes=[{id,cliente,modelo:ref,data:hoje(),valor:preco,itens:[{modelo:ref,cor,valor:preco,qtd:{[tam]:qtd}}],etapa:'Corte',status:'Em Produção',criado:Date.now(),criadoPor:operadorAtual()},...lotes];
  }
  render();
  return id;
@@ -3375,7 +3375,7 @@ async function registrarProducao(r,cliente,ref){
    lote.update(col.doc(pedidoId),{modelo:modHeader,itens:its});
   }else{
    const novo=col.doc();pedidoId=novo.id;estado='criado';
-   lote.set(novo,{cliente,modelo:ref,data:hoje(),valor:preco,itens:[{modelo:ref,cor:r.cor,valor:preco,qtd:{[r.tam]:r.qtd}}],etapa:'Corte',status:'Pendente',criado:Date.now(),criadoPor:operadorAtual()});
+   lote.set(novo,{cliente,modelo:ref,data:hoje(),valor:preco,itens:[{modelo:ref,cor:r.cor,valor:preco,qtd:{[r.tam]:r.qtd}}],etapa:'Corte',status:'Em Produção',criado:Date.now(),criadoPor:operadorAtual()});
   }
  }
  lote.set(regCol.doc(),{...r,pedidoId});
@@ -3659,7 +3659,7 @@ function initApp(){
     const mods=[...new Set(l.itens.map(i=>i.modelo).filter(Boolean))];
     const modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||l.modelo);
     const hist=velho?[...(velho.historico||[]),{tipo:'editado',titulo:'Pedido editado',em:agora,por:quem}]:[];
-    const item={...l,modelo:modHeader,id:editando||('demo-l-'+agora),etapa:velho?.etapa||'Corte',status:velho?.status||'Pendente',pagamento:velho?.pagamento||null,pagamentos:velho?.pagamentos||null,criado:velho?.criado||agora,criadoPor:velho?.criadoPor||quem,editadoEm:editando?agora:null,editadoPor:editando?quem:null,historico:hist};
+    const item={...l,modelo:modHeader,id:editando||('demo-l-'+agora),etapa:velho?.etapa||'Corte',status:velho?stv(velho):'Em Produção',pagamento:velho?.pagamento||null,pagamentos:velho?.pagamentos||null,criado:velho?.criado||agora,criadoPor:velho?.criadoPor||quem,editadoEm:editando?agora:null,editadoPor:editando?quem:null,historico:hist};
     if(editando)lotes=lotes.map(x=>x.id===editando?item:x);
     else lotes=[item,...lotes];
    }
@@ -3689,7 +3689,7 @@ function initApp(){
    const mods=[...new Set(l.itens.map(i=>i.modelo).filter(Boolean))];
    const modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||l.modelo);
    const hist=velho?[...(velho.historico||[]),{tipo:'editado',titulo:'Pedido editado',em:agora,por:quem}]:[];
-   return (editando?col.doc(editando):col.doc()).set({...l,modelo:modHeader,etapa:velho?.etapa||'Corte',status:velho?.status||'Pendente',pagamento:velho?.pagamento||null,pagamentos:velho?.pagamentos||null,criado:velho?.criado||agora,criadoPor:velho?.criadoPor||quem,editadoEm:editando?agora:null,editadoPor:editando?quem:null,historico:hist});
+   return (editando?col.doc(editando):col.doc()).set({...l,modelo:modHeader,etapa:velho?.etapa||'Corte',status:velho?stv(velho):'Em Produção',pagamento:velho?.pagamento||null,pagamentos:velho?.pagamentos||null,criado:velho?.criado||agora,criadoPor:velho?.criadoPor||quem,editadoEm:editando?agora:null,editadoPor:editando?quem:null,historico:hist});
   });
   $('salvar').disabled=false;if(ok){limpar();$('busca').value='';render();tela(false)}
  };
