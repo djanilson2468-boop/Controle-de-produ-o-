@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Acompanhar meu corte</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;background:#f4ecdf;color:#173f35;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.cartao{background:#fffaf1;border:2px solid #c96f3b;border-radius:24px;max-width:440px;width:100%;padding:28px 24px;text-align:center;box-shadow:0 14px 34px -18px rgba(23,63,53,.45)}
+h1{margin:0;font-size:26px;letter-spacing:.5px}
+.linha{height:3px;background:#c96f3b;border-radius:2px;margin:16px 24px}
+.ola{color:#555;font-size:17px}
+.status{font-size:22px;font-weight:800;color:#14524a;margin:14px 0}
+.info{color:#666;font-size:16px;line-height:1.7}
+.info b{color:#173f35}
+.barra{background:#e8dacf;border-radius:999px;height:34px;overflow:hidden;margin:22px 0 12px}
+.barra>div{height:100%;width:0;background:linear-gradient(90deg,#2f7d6b,#14524a);border-radius:999px;transition:width 1.4s ease}
+.pecas{font-size:26px;font-weight:800}
+.pct{color:#c96f3b;font-weight:700;font-size:18px;margin-top:2px}
+.previsao{color:#666;margin-top:18px;font-size:16px}
+.obrigado{color:#999;margin-top:22px;font-size:14px}
+.atualizado{color:#aaa;font-size:12px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="cartao">
+  <div style="font-size:44px">👕</div>
+  <h1>CONTROLE DE PRODUÇÃO</h1>
+  <div class="linha"></div>
+  <p class="ola">Olá, <b id="nome">cliente</b>! 👋</p>
+  <p class="status" id="status">✅ Seu corte entrou em produção!</p>
+  <p class="info">Modelo: <b id="modelo">—</b><br>Quantidade: <b id="qtd">—</b></p>
+  <div class="barra"><div id="preenchimento"></div></div>
+  <div class="pecas" id="pecas">0 de 0 peças prontas</div>
+  <div class="pct" id="pct">0% concluído</div>
+  <p class="previsao">🏁 Previsão: <b id="previsao">—</b></p>
+  <p class="obrigado">Obrigado pela preferência! 🙏</p>
+  <p class="atualizado" id="atualizado"></p>
+</div>
+<script>
+const q=new URLSearchParams(location.search);
+const nome=q.get('nome')||'cliente';
+const modelo=q.get('modelo')||'Camisetas personalizadas';
+const total=Number(q.get('total'))||50;
+const prontas=Math.min(total,Number(q.get('prontas'))||0);
+const previsao=q.get('previsao')||'a combinar';
+const status=q.get('status')||'✅ Seu corte entrou em produção!';
+document.getElementById('nome').textContent=nome;
+document.getElementById('modelo').textContent=modelo;
+document.getElementById('qtd').textContent=total+' peças';
+document.getElementById('status').textContent=status;
+document.getElementById('previsao').textContent=previsao;
+const pct=total?Math.round(prontas/total*100):0;
+document.getElementById('pecas').textContent=prontas+' de '+total+' peças prontas';
+document.getElementById('pct').textContent=pct+'% concluído';
+document.getElementById('atualizado').textContent='Atualizado em '+new Date().toLocaleString('pt-BR');
+requestAnimationFrame(()=>{document.getElementById('preenchimento').style.width=pct+'%'});
+</script>
+</body>
+</html>
