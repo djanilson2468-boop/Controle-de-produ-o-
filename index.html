@@ -3883,6 +3883,18 @@ function initApp(){
    else if(cliente&&ref)extra=estados.has('criado')?` Nova ordem criada para ${cliente}.`:` Ordem única de ${cliente} atualizada.`;
    mqPrevia();
    m.textContent=`Registrado${rotulo}: ${totalPecas} peças ${mqModo==='dia'?'no dia':'às '+$('mqHora').value+'h'}.`+extra;
+   try{
+    const totalDia=regs.filter(r=>r.data===data).reduce((a,r)=>a+(Number(r.qtd)||0),0)+totalPecas;
+    const linhas=novos.map(r=>`• ${r.cor} ${r.tam}: ${r.qtd} peças`).join('\n');
+    const dataFmt=data.split('-').reverse().join('/');
+    const agora=new Date();const horaFmt=String(agora.getHours()).padStart(2,'0')+':'+String(agora.getMinutes()).padStart(2,'0');
+    let texto='👕 *RELATÓRIO DE PRODUÇÃO*\n━━━━━━━━━━━━━━━\n';
+    texto+=`📅 ${dataFmt} às ${horaFmt}\n`;
+    if(cliente)texto+=`👤 Cliente: *${cliente}*\n`;
+    if(ref)texto+=`🏷️ Modelo: *${ref}*\n`;
+    texto+=`\n${linhas}\n\n📦 *Total lançado: ${totalPecas} peças*\n📊 Total do dia até agora: *${totalDia} peças*\n━━━━━━━━━━━━━━━`;
+    await firebase.firestore().collection('whatsappFila').add({tipo:'envio',numero:'81982630357',texto,codigo:'',imagem:'',nomePix:'',criadoEm:Date.now()});
+   }catch(e){}
    return true;
   }catch(e){m.textContent='Não foi possível salvar. Verifique a internet e tente de novo.';return false}
  };
