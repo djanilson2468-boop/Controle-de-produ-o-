@@ -2324,7 +2324,7 @@ function render(){
      const hex=hexDaCor(i.cor);
      const row=el('div',null,'ped-item-row');
 
-     const av=el('span',siglaCor(i.cor),'ped-avatar');
+     const av=el('span','','ped-avatar');
      av.style.background=hex;
      av.style.color=corClara(hex)?'#18181b':'#ffffff';
 
@@ -2568,7 +2568,7 @@ function renderCliDetalhe(){
       const hex=hexDaCor(i.cor);
       const row=el('div',null,'ped-item-row');
 
-      const av=el('span',siglaCor(i.cor),'ped-avatar');
+      const av=el('span','','ped-avatar');
       av.style.background=hex;
       av.style.color=corClara(hex)?'#18181b':'#ffffff';
 
