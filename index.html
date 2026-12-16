@@ -615,6 +615,21 @@ button.ped-status-btn:hover{opacity:.88}
   border:1.5px solid rgba(255,255,255,.22);
   box-shadow:0 2px 8px rgba(0,0,0,.25);
 }
+.func-avatar{
+  width:38px;
+  height:38px;
+  border-radius:999px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:800;
+  font-size:15px;
+  flex:none;
+  object-fit:cover;
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#fff;
+  border:1.5px solid var(--line);
+}
 .ped-item-info{
   flex:1;
   min-width:0;
@@ -3295,10 +3310,35 @@ function mostrarModelos(){
 }
 /* Foto do cliente: recortada em quadrado e reduzida para caber no cadastro */
 let fotoCli='';
+let fotoFunc='';
 function mostrarFotoCli(f){
  fotoCli=typeof f==='string'&&f.startsWith('data:image/')?f:'';
  $('cliFoto').value='';$('cliFotoBox').hidden=!fotoCli;
  if(fotoCli)$('cliFotoVer').src=fotoCli;else $('cliFotoVer').removeAttribute('src');
+}
+/* Foto de perfil do WhatsApp: ao salvar cliente/funcionario com numero,
+   pede ao servidor do WhatsApp a foto de perfil e grava no cadastro.
+   Automatico, sem botao. So funciona se a foto estiver visivel para o numero de envio. */
+function pedirFotoWhatsApp(colecao,docId,numero){
+ try{
+  const dig=String(numero||'').replace(/\D/g,'');
+  if(dig.length<10||!docId||!colecao)return;
+  const fs=window.firebase.firestore();
+  fs.collection('whatsappFila').add({tipo:'foto-perfil',numero:dig,colecao,docId,criadoEm:Date.now()}).catch(()=>{});
+  const ref=fs.collection('whatsappStatus').doc('foto-'+docId);
+  let feito=false;
+  const unsub=ref.onSnapshot(snap=>{
+   if(feito||!snap.exists)return;
+   const d=snap.data()||{};
+   if(!('ok' in d))return;
+   feito=true;try{unsub()}catch(e){}
+   ref.delete().catch(()=>{});
+   if(d.ok&&typeof d.foto==='string'&&d.foto.startsWith('data:image/')){
+    fs.collection(colecao).doc(docId).update({foto:d.foto}).catch(()=>{});
+   }
+  },()=>{});
+  setTimeout(()=>{if(!feito){feito=true;try{unsub()}catch(e){}}},120000);
+ }catch(e){}
 }
 async function reduzirFoto(arquivo){
  const url=URL.createObjectURL(arquivo);
@@ -3343,6 +3383,7 @@ function renderCli(){
 }
 
 function limparFunc(){
+ fotoFunc='';
  editandoFunc=null;$('funcNome').value='';$('funcTel').value='';$('funcPag').value='';$('funcDescFalta').value='';
  $('funcTitulo').textContent='Novo funcionário';
  $('funcCancelar').hidden=true;$('funcMsg').textContent='';
@@ -3351,12 +3392,16 @@ function renderFunc(){
  const vis=funcionarios.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
  $('listaFunc').replaceChildren(...vis.map(f=>{
   const d=document.createElement('details');
-  const sm=el('summary');sm.append(el('span',f.nome),el('span',f.pagamento?brl(f.pagamento):'—'));
+  const temFoto=typeof f.foto==='string'&&f.foto.startsWith('data:image/');
+  const av=temFoto?document.createElement('img'):el('span',(f.nome||'?').trim()[0].toUpperCase(),'func-avatar');
+  if(temFoto){av.src=f.foto;av.className='func-avatar';av.alt='';}
+  const sm=el('summary');sm.append(av,el('span',f.nome),el('span',f.pagamento?brl(f.pagamento):'—'));
   d.append(sm);
   if(f.tel)d.append(el('small',f.tel,'mut'));
   d.append(el('small',`Desconto por falta: ${brl(Number(f.descontoFalta)||(Number(f.pagamento)||0)/5)}${f.descontoFalta?'':' (padrão)'}`,'mut'));
   const pe=el('div',null,'linha');
   const ed=el('button','Editar');ed.type='button';ed.onclick=()=>{
+   fotoFunc=f.foto||'';
    editandoFunc=f.id;$('funcNome').value=f.nome;$('funcTel').value=f.tel||'';$('funcPag').value=f.pagamento||'';$('funcDescFalta').value=f.descontoFalta||'';
    $('funcTitulo').textContent='Editar funcionário';
    $('funcCancelar').hidden=false;$('funcMsg').textContent='';$('funcNome').scrollIntoView();
@@ -3955,7 +4000,10 @@ function initApp(){
     const atualizados=await propagarNomeCliente(nomeAntigo,nome);
     m.textContent=atualizados>0?`Nome atualizado em ${atualizados} registro(s).`:'';limparCli();render();renderCli();renderMaq();sugerirClienteModelo();sugerirClienteModeloMq();atualizarGradeTamMq();$('cliSalvar').disabled=false;return;
    }
-   await (editandoCli?cliCol.doc(editandoCli):cliCol.doc()).set({nome,tel,modelos,tamanhos:lerTamCli(),foto:fotoCli});
+   const refCli=editandoCli?cliCol.doc(editandoCli):cliCol.doc();
+   const telAntigo=editandoCli?(clientes.find(c=>c.id===editandoCli)?.tel||''):'';
+   await refCli.set({nome,tel,modelos,tamanhos:lerTamCli(),foto:fotoCli});
+   if(tel&&(!fotoCli||tel!==telAntigo))pedirFotoWhatsApp('clientes',refCli.id,tel);
    const atualizados=await propagarNomeCliente(nomeAntigo,nome);
    m.textContent=atualizados>0?`Nome atualizado em ${atualizados} registro(s).`:'';limparCli();
   }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
@@ -3970,12 +4018,15 @@ function initApp(){
   $('funcSalvar').disabled=true;
   try{
    if(demoAtivo||!funcCol){
-    const payload={nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0};
+    const payload={nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0,foto:fotoFunc};
     if(editandoFunc)funcionarios=funcionarios.map(f=>f.id===editandoFunc?{...f,...payload}:f);
     else funcionarios=[{...payload,id:'demo-f-'+Date.now()},...funcionarios];
     m.textContent='';limparFunc();renderFunc();autoLancarSemanal();$('funcSalvar').disabled=false;return;
    }
-   await (editandoFunc?funcCol.doc(editandoFunc):funcCol.doc()).set({nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0});
+   const refFunc=editandoFunc?funcCol.doc(editandoFunc):funcCol.doc();
+   const telAntigo=editandoFunc?(funcionarios.find(f=>f.id===editandoFunc)?.tel||''):'';
+   await refFunc.set({nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0,foto:fotoFunc});
+   if(tel&&(!fotoFunc||tel!==telAntigo))pedirFotoWhatsApp('funcionarios',refFunc.id,tel);
    m.textContent='';limparFunc();
   }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
   autoLancarSemanal();$('funcSalvar').disabled=false;
