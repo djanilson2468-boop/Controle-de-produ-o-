@@ -4265,6 +4265,7 @@ setTimeout(()=>{if(!appIniciado)initApp()},0);
 (() => {
   const splash = document.getElementById('splashAbertura');
   if (!splash) return;
+  if (new URLSearchParams(location.search).has('app')) { splash.remove(); return; }
 
   const inicio = Date.now();
   const sair = () => { splash.classList.add('saindo'); splash.remove(); };
