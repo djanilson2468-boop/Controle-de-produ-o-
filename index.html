@@ -3893,7 +3893,7 @@ function initApp(){
     if(cliente)texto+=`👤 Cliente: *${cliente}*\n`;
     if(ref)texto+=`🏷️ Modelo: *${ref}*\n`;
     texto+=`\n${linhas}\n\n📦 *Total lançado: ${totalPecas} peças*\n📊 Total do dia até agora: *${totalDia} peças*\n━━━━━━━━━━━━━━━`;
-    await firebase.firestore().collection('whatsappFila').add({tipo:'envio',numero:'81982630357',texto,codigo:'',imagem:'',nomePix:'',criadoEm:Date.now()});
+    await firebase.firestore().collection('whatsappFila').add({tipo:'relatorio',numero:'',texto,codigo:'',imagem:'',nomePix:'',criadoEm:Date.now()});
    }catch(e){}
    return true;
   }catch(e){m.textContent='Não foi possível salvar. Verifique a internet e tente de novo.';return false}
