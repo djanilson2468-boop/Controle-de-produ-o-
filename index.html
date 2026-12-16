@@ -1638,7 +1638,7 @@ let mqExtras=[],mqTodasCores=false,metas={hora:0,dia:0},metaDoc=null;
 let funcionarios=[],funcCol=null,editandoFunc=null,apagFunc=null;
 let faltas=[],faltaCol=null,apagFalta=null,faltaCarregado=false;
 let despesas=[],despCol=null,apagDesp=null;
-let funcCarregado=false,despCarregado=false,lancando=false;
+let funcCarregado=false,despCarregado=false,lancando=false,precisaRecalcular=false;
 let pix={},pixDoc=null,reciboId=null,blob=null,versao=0;
 let pagtoId=null,pagtoViaStatus=false,apagPag=null;
 let abaRelFin='entradas';
@@ -3377,7 +3377,7 @@ function renderFalta(){
   const meio=Number(x.fracao)===0.5;
   d.append(el('span',`${x.funcionario} · ${x.data?x.data.split('-').reverse().join('/'):''}${meio?' · Meio período':''}`));
   const bt=el('button',apagFalta===x.id?'Confirmar exclusão':'Excluir','del');bt.type='button';
-  bt.onclick=async()=>{if(apagFalta!==x.id){apagFalta=x.id;renderFalta();return}apagFalta=null;if(demoAtivo||!faltaCol){faltas=faltas.filter(item=>item.id!==x.id);renderFalta();return}try{await faltaCol.doc(x.id).delete()}catch(e){$('faltaMsg').textContent='Não foi possível excluir. Tente de novo.'}};
+  bt.onclick=async()=>{if(apagFalta!==x.id){apagFalta=x.id;renderFalta();return}apagFalta=null;if(demoAtivo||!faltaCol){faltas=faltas.filter(item=>item.id!==x.id);renderFalta();autoLancarSemanal();return}try{await faltaCol.doc(x.id).delete()}catch(e){$('faltaMsg').textContent='Não foi possível excluir. Tente de novo.'}autoLancarSemanal()};
   d.append(bt);return d;
  }));
  if(!vis.length)$('listaFalta').replaceChildren(el('p','Nenhuma falta registrada ainda.','mut'));
@@ -3402,7 +3402,8 @@ function renderDesp(){
 }
 
 async function autoLancarSemanal(){
- if(lancando||demoAtivo||!despCol||!funcCarregado||!despCarregado||!faltaCarregado)return;
+ if(lancando){precisaRecalcular=true;return}
+ if(demoAtivo||!despCol||!funcCarregado||!despCarregado||!faltaCarregado)return;
  lancando=true;
  try{
   const semana=inicioSemana(hoje());
@@ -3417,20 +3418,20 @@ async function autoLancarSemanal(){
    const valor=Math.max(0,pag-nFaltas*descDia);
    const faltaTxt=nFaltas?(Number.isInteger(nFaltas)?`${nFaltas} falta${nFaltas>1?'s':''}`:`${nFaltas} falta(s)`):'';
    const desc=nFaltas?`Pagamento semanal — ${f.nome} (desconto de ${faltaTxt})`:`Pagamento semanal — ${f.nome}`;
-   const existente=despesas.find(d=>d.auto&&d.funcionario===f.nome&&d.semana===semana);
+   const existente=despesas.find(d=>d.funcionario===f.nome&&((d.auto&&d.semana===semana)||(d.categoria==='Funcionário'&&d.data>=semana&&d.data<=fim)));
    if(existente){
     if(existente.excluida)continue;
     if(Number(existente.valor)!==valor||existente.descricao!==desc){
-     try{await despCol.doc(existente.id).update({valor,descricao:desc})}catch(e){}
+     try{await despCol.doc(existente.id).update({valor,descricao:desc,auto:true,semana})}catch(e){console.error('autoLancarSemanal',e)}
     }
     continue;
    }
    try{
     const novo={data:hoje(),descricao:desc,categoria:'Funcionário',funcionario:f.nome,valor,auto:true,semana,criado:Date.now()};
     await despCol.doc().set(novo);
-   }catch(e){}
+   }catch(e){console.error('autoLancarSemanal',e)}
   }
- }finally{lancando=false}
+ }finally{lancando=false;if(precisaRecalcular){precisaRecalcular=false;autoLancarSemanal()}}
 }
 
 async function gravar(fn){
@@ -3973,12 +3974,12 @@ function initApp(){
     const payload={nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0};
     if(editandoFunc)funcionarios=funcionarios.map(f=>f.id===editandoFunc?{...f,...payload}:f);
     else funcionarios=[{...payload,id:'demo-f-'+Date.now()},...funcionarios];
-    m.textContent='';limparFunc();renderFunc();$('funcSalvar').disabled=false;return;
+    m.textContent='';limparFunc();renderFunc();autoLancarSemanal();$('funcSalvar').disabled=false;return;
    }
    await (editandoFunc?funcCol.doc(editandoFunc):funcCol.doc()).set({nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0});
    m.textContent='';limparFunc();
   }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
-  $('funcSalvar').disabled=false;
+  autoLancarSemanal();$('funcSalvar').disabled=false;
  };
  $('faltaSalvar').onclick=async()=>{
   const funcionario=String($('faltaFunc').value||''),data=String($('faltaData').value||''),fracao=Number($('faltaTipo').value)||1,m=$('faltaMsg');
@@ -3988,12 +3989,12 @@ function initApp(){
   try{
    if(demoAtivo||!faltaCol){
     faltas=[{id:'demo-fl-'+Date.now(),funcionario,data,fracao,criado:Date.now()},...faltas];
-    m.textContent='Falta registrada.';renderFalta();$('faltaSalvar').disabled=false;return;
+    m.textContent='Falta registrada.';renderFalta();autoLancarSemanal();$('faltaSalvar').disabled=false;return;
    }
    await faltaCol.doc().set({funcionario,data,fracao,criado:Date.now()});
    m.textContent='Falta registrada.';
   }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
-  $('faltaSalvar').disabled=false;
+  autoLancarSemanal();$('faltaSalvar').disabled=false;
  };
  $('despCat').onchange=()=>{$('despFuncWrap').hidden=$('despCat').value!=='Funcionário'};
  $('despCat').onchange();
