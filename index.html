@@ -615,21 +615,6 @@ button.ped-status-btn:hover{opacity:.88}
   border:1.5px solid rgba(255,255,255,.22);
   box-shadow:0 2px 8px rgba(0,0,0,.25);
 }
-.func-avatar{
-  width:38px;
-  height:38px;
-  border-radius:999px;
-  display:inline-flex;
-  align-items:center;
-  justify-content:center;
-  font-weight:800;
-  font-size:15px;
-  flex:none;
-  object-fit:cover;
-  background:linear-gradient(135deg,var(--acc),var(--acc2));
-  color:#fff;
-  border:1.5px solid var(--line);
-}
 .ped-item-info{
   flex:1;
   min-width:0;
@@ -1442,10 +1427,6 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
     <button type="button" class="config-item" id="configDigital">
       <span><b>Bloqueio por digital</b><small>Pede sua digital ao abrir o app neste celular</small></span>
       <span class="config-valor" id="configDigitalValor">Não</span>
-    </button>
-    <button type="button" class="config-item" id="configFotos">
-      <span><b>Puxar fotos do WhatsApp</b><small>Busca a foto de perfil de clientes e funcionários sem foto</small></span>
-      <span class="config-valor" id="configFotosValor">Buscar</span>
     </button>
     <button type="button" class="config-item" id="configSair">
       <span><b>Sair da conta</b><small>Voltar para a tela de login</small></span>
@@ -3313,36 +3294,10 @@ function mostrarModelos(){
  }));
 }
 /* Foto do cliente: recortada em quadrado e reduzida para caber no cadastro */
-let fotoCli='';
-let fotoFunc='';
 function mostrarFotoCli(f){
  fotoCli=typeof f==='string'&&f.startsWith('data:image/')?f:'';
  $('cliFoto').value='';$('cliFotoBox').hidden=!fotoCli;
  if(fotoCli)$('cliFotoVer').src=fotoCli;else $('cliFotoVer').removeAttribute('src');
-}
-/* Foto de perfil do WhatsApp: ao salvar cliente/funcionario com numero,
-   pede ao servidor do WhatsApp a foto de perfil e grava no cadastro.
-   Automatico, sem botao. So funciona se a foto estiver visivel para o numero de envio. */
-function pedirFotoWhatsApp(colecao,docId,numero){
- try{
-  const dig=String(numero||'').replace(/\D/g,'');
-  if(dig.length<10||!docId||!colecao)return;
-  const fs=window.firebase.firestore();
-  fs.collection('whatsappFila').add({tipo:'foto-perfil',numero:dig,colecao,docId,criadoEm:Date.now()}).catch(()=>{});
-  const ref=fs.collection('whatsappStatus').doc('foto-'+docId);
-  let feito=false;
-  const unsub=ref.onSnapshot(snap=>{
-   if(feito||!snap.exists)return;
-   const d=snap.data()||{};
-   if(!('ok' in d))return;
-   feito=true;try{unsub()}catch(e){}
-   ref.delete().catch(()=>{});
-   if(d.ok&&typeof d.foto==='string'&&d.foto.startsWith('data:image/')){
-    fs.collection(colecao).doc(docId).update({foto:d.foto}).catch(()=>{});
-   }
-  },()=>{});
-  setTimeout(()=>{if(!feito){feito=true;try{unsub()}catch(e){}}},120000);
- }catch(e){}
 }
 async function reduzirFoto(arquivo){
  const url=URL.createObjectURL(arquivo);
@@ -3387,7 +3342,6 @@ function renderCli(){
 }
 
 function limparFunc(){
- fotoFunc='';
  editandoFunc=null;$('funcNome').value='';$('funcTel').value='';$('funcPag').value='';$('funcDescFalta').value='';
  $('funcTitulo').textContent='Novo funcionário';
  $('funcCancelar').hidden=true;$('funcMsg').textContent='';
@@ -3396,16 +3350,12 @@ function renderFunc(){
  const vis=funcionarios.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
  $('listaFunc').replaceChildren(...vis.map(f=>{
   const d=document.createElement('details');
-  const temFoto=typeof f.foto==='string'&&f.foto.startsWith('data:image/');
-  const av=temFoto?document.createElement('img'):el('span',(f.nome||'?').trim()[0].toUpperCase(),'func-avatar');
-  if(temFoto){av.src=f.foto;av.className='func-avatar';av.alt='';}
-  const sm=el('summary');sm.append(av,el('span',f.nome),el('span',f.pagamento?brl(f.pagamento):'—'));
+
   d.append(sm);
   if(f.tel)d.append(el('small',f.tel,'mut'));
   d.append(el('small',`Desconto por falta: ${brl(Number(f.descontoFalta)||(Number(f.pagamento)||0)/5)}${f.descontoFalta?'':' (padrão)'}`,'mut'));
   const pe=el('div',null,'linha');
   const ed=el('button','Editar');ed.type='button';ed.onclick=()=>{
-   fotoFunc=f.foto||'';
    editandoFunc=f.id;$('funcNome').value=f.nome;$('funcTel').value=f.tel||'';$('funcPag').value=f.pagamento||'';$('funcDescFalta').value=f.descontoFalta||'';
    $('funcTitulo').textContent='Editar funcionário';
    $('funcCancelar').hidden=false;$('funcMsg').textContent='';$('funcNome').scrollIntoView();
@@ -4005,9 +3955,7 @@ function initApp(){
     m.textContent=atualizados>0?`Nome atualizado em ${atualizados} registro(s).`:'';limparCli();render();renderCli();renderMaq();sugerirClienteModelo();sugerirClienteModeloMq();atualizarGradeTamMq();$('cliSalvar').disabled=false;return;
    }
    const refCli=editandoCli?cliCol.doc(editandoCli):cliCol.doc();
-   const telAntigo=editandoCli?(clientes.find(c=>c.id===editandoCli)?.tel||''):'';
    await refCli.set({nome,tel,modelos,tamanhos:lerTamCli(),foto:fotoCli});
-   if(tel&&(!fotoCli||tel!==telAntigo))pedirFotoWhatsApp('clientes',refCli.id,tel);
    const atualizados=await propagarNomeCliente(nomeAntigo,nome);
    m.textContent=atualizados>0?`Nome atualizado em ${atualizados} registro(s).`:'';limparCli();
   }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
@@ -4022,15 +3970,13 @@ function initApp(){
   $('funcSalvar').disabled=true;
   try{
    if(demoAtivo||!funcCol){
-    const payload={nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0,foto:fotoFunc};
+    
     if(editandoFunc)funcionarios=funcionarios.map(f=>f.id===editandoFunc?{...f,...payload}:f);
     else funcionarios=[{...payload,id:'demo-f-'+Date.now()},...funcionarios];
     m.textContent='';limparFunc();renderFunc();autoLancarSemanal();$('funcSalvar').disabled=false;return;
    }
    const refFunc=editandoFunc?funcCol.doc(editandoFunc):funcCol.doc();
-   const telAntigo=editandoFunc?(funcionarios.find(f=>f.id===editandoFunc)?.tel||''):'';
-   await refFunc.set({nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0,foto:fotoFunc});
-   if(tel&&(!fotoFunc||tel!==telAntigo))pedirFotoWhatsApp('funcionarios',refFunc.id,tel);
+   await refFunc.set({nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0});
    m.textContent='';limparFunc();
   }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
   autoLancarSemanal();$('funcSalvar').disabled=false;
@@ -4461,18 +4407,6 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }catch(e){alert('Não foi possível pedir a troca agora. Tente de novo em instantes.')}
  });
  document.getElementById('configSair').addEventListener('click',async()=>{folha.hidden=true;try{await window.firebase.auth().signOut()}catch(e){}});
- /* Puxar fotos do WhatsApp: busca a foto de perfil de todos os clientes e funcionarios com numero e sem foto */
- document.getElementById('configFotos').addEventListener('click',()=>{
-  const val=document.getElementById('configFotosValor');
-  const semFotoCli=clientes.filter(c=>c.tel&&!(typeof c.foto==='string'&&c.foto.startsWith('data:image/')));
-  const semFotoFunc=funcionarios.filter(f=>f.tel&&!(typeof f.foto==='string'&&f.foto.startsWith('data:image/')));
-  const total=semFotoCli.length+semFotoFunc.length;
-  if(!total){val.textContent='Nada para buscar';return}
-  semFotoCli.forEach(c=>pedirFotoWhatsApp('clientes',c.id,c.tel));
-  semFotoFunc.forEach(f=>pedirFotoWhatsApp('funcionarios',f.id,f.tel));
-  val.textContent='Buscando '+total+'…';
-  setTimeout(()=>{val.textContent='Buscar'},90000);
- });
  const olhoAberto='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
  const olhoFechado='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>';
  function marcar(raiz){
