@@ -3985,6 +3985,10 @@ function initApp(){
   const l=lotes.find(x=>x.id===reciboId);
   const nome=norm(l?.cliente||'pedido').replace(/[^a-z0-9]+/g,'-');
   // abre a tela de compartilhar do celular (WhatsApp, e-mail etc.)
+  if(window.AndroidLogin&&window.AndroidLogin.compartilharImagem){
+   const codigo=l?pixCopiaCola(l):'';const texto=codigo||'Recibo do pedido';
+   const leitor=new FileReader();leitor.onload=()=>{window.AndroidLogin.compartilharImagem(String(leitor.result).split(',')[1],`recibo-${nome}.png`,texto);$('rmsg').textContent=''};leitor.readAsDataURL(blob);return;
+  }
   const arquivo=new File([blob],`recibo-${nome}.png`,{type:'image/png'});
   if(navigator.canShare?.({files:[arquivo]})){
    const codigo=l?pixCopiaCola(l):'';const texto=codigo||'Recibo do pedido';try{await navigator.share({files:[arquivo],title:'Recibo do pedido',text:texto});$('rmsg').textContent='';return}
