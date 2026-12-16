@@ -3922,21 +3922,42 @@ function initApp(){
  };
  $('cliNovo').onclick=()=>{fecharCliDetalhe();limparCli();$('cliFormBox').scrollIntoView();$('cliNome')?.focus?.()};
  $('cliBusca').oninput=renderCli;
+ /* Quando o nome do cliente muda, atualiza as notas (ordens) e os registros de produção com o nome antigo, para a próxima produção cair na mesma nota */
+ async function propagarNomeCliente(nomeAntigo,nomeNovo){
+  if(!nomeAntigo||norm(nomeAntigo)===norm(nomeNovo))return 0;
+  const lotesAfetados=lotes.filter(l=>norm(l.cliente||'')===norm(nomeAntigo));
+  const regsAfetados=regs.filter(r=>norm(r.cliente||'')===norm(nomeAntigo));
+  if(demoAtivo||!col||!regCol){
+   lotes=lotes.map(l=>norm(l.cliente||'')===norm(nomeAntigo)?{...l,cliente:nomeNovo}:l);
+   regs=regs.map(r=>norm(r.cliente||'')===norm(nomeAntigo)?{...r,cliente:nomeNovo}:r);
+   return lotesAfetados.length+regsAfetados.length;
+  }
+  const dbRef=col.firestore;
+  let batch=dbRef.batch(),n=0;
+  const commit=async()=>{if(n>0){await batch.commit();batch=dbRef.batch();n=0}};
+  for(const l of lotesAfetados){batch.update(col.doc(l.id),{cliente:nomeNovo});n++;if(n>=400)await commit();}
+  for(const r of regsAfetados){batch.update(regCol.doc(r.id),{cliente:nomeNovo});n++;if(n>=400)await commit();}
+  await commit();
+  return lotesAfetados.length+regsAfetados.length;
+ }
  $('cliSalvar').onclick=async()=>{
   const nome=String($('cliNome').value||'').trim(),tel=String($('cliTel').value||'').trim(),m=$('cliMsg');
   if(!nome)return m.textContent='Informe o nome do cliente.';
   const dup=clientes.find(c=>norm(c.nome)===norm(nome)&&c.id!==editandoCli);
   if(dup)return m.textContent='Já existe um cliente com esse nome.';
+  const nomeAntigo=editandoCli?(clientes.find(c=>c.id===editandoCli)?.nome||''):'';
   $('cliSalvar').disabled=true;
   try{
    if(demoAtivo||!cliCol){
     const payload={nome,tel,modelos:[...modelos],tamanhos:lerTamCli(),foto:fotoCli};
     if(editandoCli)clientes=clientes.map(c=>c.id===editandoCli?{...c,...payload}:c);
     else clientes=[{...payload,id:'demo-c-'+Date.now()},...clientes];
-    m.textContent='';limparCli();renderCli();sugerirClienteModelo();sugerirClienteModeloMq();atualizarGradeTamMq();$('cliSalvar').disabled=false;return;
+    const atualizados=await propagarNomeCliente(nomeAntigo,nome);
+    m.textContent=atualizados>0?`Nome atualizado em ${atualizados} registro(s).`:'';limparCli();render();renderCli();renderMaq();sugerirClienteModelo();sugerirClienteModeloMq();atualizarGradeTamMq();$('cliSalvar').disabled=false;return;
    }
    await (editandoCli?cliCol.doc(editandoCli):cliCol.doc()).set({nome,tel,modelos,tamanhos:lerTamCli(),foto:fotoCli});
-   m.textContent='';limparCli();
+   const atualizados=await propagarNomeCliente(nomeAntigo,nome);
+   m.textContent=atualizados>0?`Nome atualizado em ${atualizados} registro(s).`:'';limparCli();
   }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
   $('cliSalvar').disabled=false;
  };
