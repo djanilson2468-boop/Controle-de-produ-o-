@@ -1443,6 +1443,10 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
       <span><b>Bloqueio por digital</b><small>Pede sua digital ao abrir o app neste celular</small></span>
       <span class="config-valor" id="configDigitalValor">Não</span>
     </button>
+    <button type="button" class="config-item" id="configFotos">
+      <span><b>Puxar fotos do WhatsApp</b><small>Busca a foto de perfil de clientes e funcionários sem foto</small></span>
+      <span class="config-valor" id="configFotosValor">Buscar</span>
+    </button>
     <button type="button" class="config-item" id="configSair">
       <span><b>Sair da conta</b><small>Voltar para a tela de login</small></span>
       <span class="config-valor">Sair</span>
@@ -4457,6 +4461,18 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
   }catch(e){alert('Não foi possível pedir a troca agora. Tente de novo em instantes.')}
  });
  document.getElementById('configSair').addEventListener('click',async()=>{folha.hidden=true;try{await window.firebase.auth().signOut()}catch(e){}});
+ /* Puxar fotos do WhatsApp: busca a foto de perfil de todos os clientes e funcionarios com numero e sem foto */
+ document.getElementById('configFotos').addEventListener('click',()=>{
+  const val=document.getElementById('configFotosValor');
+  const semFotoCli=clientes.filter(c=>c.tel&&!(typeof c.foto==='string'&&c.foto.startsWith('data:image/')));
+  const semFotoFunc=funcionarios.filter(f=>f.tel&&!(typeof f.foto==='string'&&f.foto.startsWith('data:image/')));
+  const total=semFotoCli.length+semFotoFunc.length;
+  if(!total){val.textContent='Nada para buscar';return}
+  semFotoCli.forEach(c=>pedirFotoWhatsApp('clientes',c.id,c.tel));
+  semFotoFunc.forEach(f=>pedirFotoWhatsApp('funcionarios',f.id,f.tel));
+  val.textContent='Buscando '+total+'…';
+  setTimeout(()=>{val.textContent='Buscar'},90000);
+ });
  const olhoAberto='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
  const olhoFechado='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 8 10 8a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 8 10 8a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></svg>';
  function marcar(raiz){
