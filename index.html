@@ -3420,9 +3420,8 @@ async function autoLancarSemanal(){
    const desc=nFaltas?`Pagamento semanal — ${f.nome} (desconto de ${faltaTxt})`:`Pagamento semanal — ${f.nome}`;
    const existente=despesas.find(d=>d.funcionario===f.nome&&((d.auto&&d.semana===semana)||(d.categoria==='Funcionário'&&d.data>=semana&&d.data<=fim)));
    if(existente){
-    if(existente.excluida)continue;
-    if(Number(existente.valor)!==valor||existente.descricao!==desc){
-     try{await despCol.doc(existente.id).update({valor,descricao:desc,auto:true,semana})}catch(e){console.error('autoLancarSemanal',e)}
+    if(existente.excluida||Number(existente.valor)!==valor||existente.descricao!==desc){
+     try{await despCol.doc(existente.id).update({valor,descricao:desc,auto:true,semana,excluida:false})}catch(e){console.error('autoLancarSemanal',e)}
     }
     continue;
    }
