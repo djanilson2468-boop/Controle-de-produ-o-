@@ -4163,6 +4163,11 @@ function initApp(){
   $('btnGoogleLogin').disabled=true;
   try{
    const provider=new window.firebase.auth.GoogleAuthProvider();
+   if (window.AndroidLogin) {
+     window.AndroidLogin.entrarGoogle();
+     $('btnGoogleLogin').disabled=false;
+     return;
+   }
    if (new URLSearchParams(location.search).has('app')) {
      await window.firebase.auth().signInWithRedirect(provider);
    } else {
