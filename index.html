@@ -4163,7 +4163,11 @@ function initApp(){
   $('btnGoogleLogin').disabled=true;
   try{
    const provider=new window.firebase.auth.GoogleAuthProvider();
-   await window.firebase.auth().signInWithPopup(provider);
+   if (new URLSearchParams(location.search).has('app')) {
+     await window.firebase.auth().signInWithRedirect(provider);
+   } else {
+     await window.firebase.auth().signInWithPopup(provider);
+   }
   }catch(e){
    $('loginErro').textContent='Não foi possível entrar com o Google: '+(e.message||e);
   }
