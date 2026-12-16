@@ -1048,6 +1048,12 @@ nav.abas button.aba-plus .plus-bolha{background:var(--acc3);box-shadow:0 6px 16p
 button.acao-item{background:var(--bg);border-color:var(--line)}
 .fin-liq-card{background:linear-gradient(125deg,#123f36 0%,#14524a 58%,#2f7d6b 100%)!important}
 #menuConfig{position:fixed;top:calc(9px + env(safe-area-inset-top,0px));right:14px;z-index:25;display:inline-flex;align-items:center;justify-content:center;width:42px;height:38px;padding:0;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);box-shadow:var(--shadow)}
+/* Barra de pesquisa fixa no topo, com o menu ao lado (só na aba Ordens) */
+#topoBusca{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:8px;align-items:center;padding:calc(8px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid var(--line)}
+#topoBusca #busca{flex:1;min-width:0}
+#topoBusca #menuConfig{position:static;flex:none;width:42px;height:42px}
+#appConteudo:has(#telaLista[hidden]) #topoBusca{display:none}
+#telaLista{padding-top:52px}
 #menuConfig svg{width:20px;height:20px}
 #configSheet{position:fixed;inset:0;z-index:36;background:rgba(15,17,30,.52);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center}
 #configSheet[hidden]{display:none}
@@ -1100,7 +1106,10 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
 </section>
 
 <div id="appConteudo">
-  <button type="button" id="menuConfig" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
+  <div id="topoBusca">
+    <input id="busca" type="search" aria-label="Buscar pedido" placeholder="Item, cliente, valor ou código">
+    <button type="button" id="menuConfig" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
+  </div>
 <nav class="abas" aria-label="Navegação principal">
     <button type="button" id="abaLista" aria-current="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6"/><path d="M9 16h4"/></svg>
@@ -1127,7 +1136,6 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
   <!-- Aba Ordens começa direto na busca e filtro de status para baixo -->
   <div id="telaLista">
     <div id="listaTopo">
-      <input id="busca" type="search" aria-label="Buscar pedido" placeholder="Item, cliente, valor ou código">
       <div class="dois"><select id="fStatus" aria-label="Status"></select><select id="fPeriodo" aria-label="Período"><option value="">Todo o período</option><option value="ano">Neste ano</option><option value="mes">Neste mês</option></select></div>
       <div class="dois"><div class="lst-card"><b id="lstTotal"></b><small id="lstTotalSub"></small><span class="lst-ico ok">$</span></div><div class="lst-card"><b id="lstPend"></b><small id="lstPendSub"></small><span class="lst-ico pend">◷</span></div></div>
       <div class="linha"><span id="lstQtd"></span><button type="button" id="lstResumo">Resumo</button></div>
