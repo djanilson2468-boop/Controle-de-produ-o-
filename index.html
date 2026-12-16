@@ -3884,7 +3884,8 @@ function initApp(){
    mqPrevia();
    m.textContent=`Registrado${rotulo}: ${totalPecas} peças ${mqModo==='dia'?'no dia':'às '+$('mqHora').value+'h'}.`+extra;
    try{
-    const totalDia=regs.filter(r=>r.data===data).reduce((a,r)=>a+(Number(r.qtd)||0),0)+totalPecas;
+    const snapDia=await firebase.firestore().collection('producao').where('data','==',data).get();
+    const totalDia=snapDia.docs.reduce((a,d)=>a+(Number(d.data().qtd)||0),0);
     const linhas=novos.map(r=>`• ${r.cor} ${r.tam}: ${r.qtd} peças`).join('\n');
     const dataFmt=data.split('-').reverse().join('/');
     const agora=new Date();const horaFmt=String(agora.getHours()).padStart(2,'0')+':'+String(agora.getMinutes()).padStart(2,'0');
