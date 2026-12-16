@@ -4463,9 +4463,11 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
  });
  const btn=document.getElementById('configDigital');
  const val=document.getElementById('configDigitalValor');
- function atualizar(){val.textContent=localStorage.getItem(CHAVE)?'Sim':'Não'}
+ function atualizar(){val.textContent=(window.AndroidLogin&&window.AndroidLogin.digitalLigada?window.AndroidLogin.digitalLigada():!!localStorage.getItem(CHAVE))?'Sim':'Não'}
+ window.__digitalMudou=function(){atualizar()};
  atualizar();
  btn.addEventListener('click',async()=>{
+  if(window.AndroidLogin&&window.AndroidLogin.alternarDigital){window.AndroidLogin.alternarDigital();return}
   if(localStorage.getItem(CHAVE)){
    if(confirm('Desligar o bloqueio por digital neste celular?')){
     try{await verificar();localStorage.removeItem(CHAVE);atualizar()}
