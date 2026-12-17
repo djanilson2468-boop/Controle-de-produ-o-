@@ -3350,7 +3350,7 @@ function renderFunc(){
  const vis=funcionarios.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
  $('listaFunc').replaceChildren(...vis.map(f=>{
   const d=document.createElement('details');
-
+  const sm=el('summary');sm.append(el('span',f.nome),el('span',f.pagamento?brl(f.pagamento):'—'));
   d.append(sm);
   if(f.tel)d.append(el('small',f.tel,'mut'));
   d.append(el('small',`Desconto por falta: ${brl(Number(f.descontoFalta)||(Number(f.pagamento)||0)/5)}${f.descontoFalta?'':' (padrão)'}`,'mut'));
