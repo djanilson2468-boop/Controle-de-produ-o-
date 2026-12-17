@@ -1012,7 +1012,9 @@ html:has(#mqDiaPop[open]),html:has(#mqDiaPop[open]) body,html:has(#mqCliPop[open
 #mqCliLista button:last-child{border-bottom:0}
 #mqCliLista button[aria-current]{color:var(--ok);font-weight:700}
 #mqCliLista button[aria-current]::after{content:"✓"}
-#mqCliLista .inicial{flex:none;display:grid;place-items:center;width:44px;height:44px;object-fit:cover;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:700;font-size:.95rem}
+.inicial{flex:none;display:grid;place-items:center;width:44px;height:44px;object-fit:cover;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:700;font-size:.95rem}
+/* Nome + foto do funcionário na lista (só há avatar quando há foto) */
+.nome-foto{display:flex;align-items:center;gap:8px;min-width:0}
 #mqCliPop .rodape{position:sticky;bottom:0;padding:12px 18px 16px;background:var(--card);border-top:1px solid var(--line)}
 #mqCliFechar{width:100%}
 /* Semana no Financeiro */
@@ -1279,6 +1281,8 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
     <section class="box">
       <div class="linha"><h2 id="funcTitulo">Novo funcionário</h2><button type="button" id="funcNovo">+ Novo</button></div>
       <label>Nome<input id="funcNome" maxlength="80" placeholder="Nome do funcionário"></label>
+      <label>Foto (opcional)<input id="funcFoto" type="file" accept="image/*"></label>
+      <div class="linha" id="funcFotoBox" hidden><img id="funcFotoVer" alt="Foto do funcionário" style="width:72px;height:72px;border-radius:50%;object-fit:cover"><button type="button" id="funcFotoTirar">Remover foto</button></div>
       <div class="dois"><label>Telefone<input id="funcTel" maxlength="30" placeholder="Opcional"></label><label>Pagamento semanal (R$)<input id="funcPag" inputmode="decimal" placeholder="Opcional"></label></div>
       <label>Desconto por dia de falta (R$)<input id="funcDescFalta" inputmode="decimal" placeholder="Padrão: pagamento ÷ 5"></label>
       <small class="mut">Se preencher o pagamento, uma despesa é lançada sozinha toda semana para esse funcionário, descontando os dias de falta.</small>
@@ -3299,6 +3303,12 @@ function mostrarFotoCli(f){
  $('cliFoto').value='';$('cliFotoBox').hidden=!fotoCli;
  if(fotoCli)$('cliFotoVer').src=fotoCli;else $('cliFotoVer').removeAttribute('src');
 }
+/* Foto do funcionário: mesmo padrão da foto do cliente */
+function mostrarFotoFunc(f){
+ fotoFunc=typeof f==='string'&&f.startsWith('data:image/')?f:'';
+ $('funcFoto').value='';$('funcFotoBox').hidden=!fotoFunc;
+ if(fotoFunc)$('funcFotoVer').src=fotoFunc;else $('funcFotoVer').removeAttribute('src');
+}
 async function reduzirFoto(arquivo){
  const url=URL.createObjectURL(arquivo);
  try{
@@ -3324,6 +3334,7 @@ function renderCli(){
   const pendCli=ords.reduce((a,l)=>a+faltaDe(l),0);
 
   const card=el('div',null,'cli-card-item');
+  if(typeof c.foto==='string'&&c.foto.startsWith('data:image/')){const av=el('img',null,'inicial');av.src=c.foto;av.alt='';av.setAttribute('aria-hidden','true');card.append(av);}
   const info=el('div',null,'cli-card-info');
   info.append(
    el('b',c.nome),
@@ -3342,6 +3353,7 @@ function renderCli(){
 }
 
 function limparFunc(){
+ mostrarFotoFunc('');
  editandoFunc=null;$('funcNome').value='';$('funcTel').value='';$('funcPag').value='';$('funcDescFalta').value='';
  $('funcTitulo').textContent='Novo funcionário';
  $('funcCancelar').hidden=true;$('funcMsg').textContent='';
@@ -3350,13 +3362,15 @@ function renderFunc(){
  const vis=funcionarios.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
  $('listaFunc').replaceChildren(...vis.map(f=>{
   const d=document.createElement('details');
-  const sm=el('summary');sm.append(el('span',f.nome),el('span',f.pagamento?brl(f.pagamento):'—'));
+  const sm=el('summary');const nm=el('span',null,'nome-foto');
+  if(typeof f.foto==='string'&&f.foto.startsWith('data:image/')){const av=el('img',null,'inicial');av.src=f.foto;av.alt='';av.setAttribute('aria-hidden','true');nm.append(av);}
+  nm.append(el('span',f.nome));sm.append(nm,el('span',f.pagamento?brl(f.pagamento):'—'));
   d.append(sm);
   if(f.tel)d.append(el('small',f.tel,'mut'));
   d.append(el('small',`Desconto por falta: ${brl(Number(f.descontoFalta)||(Number(f.pagamento)||0)/5)}${f.descontoFalta?'':' (padrão)'}`,'mut'));
   const pe=el('div',null,'linha');
   const ed=el('button','Editar');ed.type='button';ed.onclick=()=>{
-   editandoFunc=f.id;$('funcNome').value=f.nome;$('funcTel').value=f.tel||'';$('funcPag').value=f.pagamento||'';$('funcDescFalta').value=f.descontoFalta||'';
+   editandoFunc=f.id;$('funcNome').value=f.nome;$('funcTel').value=f.tel||'';$('funcPag').value=f.pagamento||'';$('funcDescFalta').value=f.descontoFalta||'';mostrarFotoFunc(f.foto);
    $('funcTitulo').textContent='Editar funcionário';
    $('funcCancelar').hidden=false;$('funcMsg').textContent='';$('funcNome').scrollIntoView();
   };
@@ -3964,19 +3978,27 @@ function initApp(){
 
  /* Funcionários, Faltas e Despesas */
  $('funcCancelar').onclick=limparFunc;$('funcNovo').onclick=limparFunc;
+ $('funcFotoTirar').onclick=()=>mostrarFotoFunc('');
+ $('funcFoto').onchange=async()=>{
+  const a=$('funcFoto').files[0];if(!a)return;
+  $('funcSalvar').disabled=true;
+  try{mostrarFotoFunc(await reduzirFoto(a));$('funcMsg').textContent=''}
+  catch(e){mostrarFotoFunc(fotoFunc);$('funcMsg').textContent='Não foi possível usar essa imagem. Escolha outra.'}
+  $('funcSalvar').disabled=false;
+ };
  $('funcSalvar').onclick=async()=>{
   const nome=String($('funcNome').value||'').trim(),tel=String($('funcTel').value||'').trim(),pagamento=num($('funcPag').value),descontoFalta=num($('funcDescFalta').value),m=$('funcMsg');
   if(!nome)return m.textContent='Informe o nome do funcionário.';
   $('funcSalvar').disabled=true;
   try{
    if(demoAtivo||!funcCol){
-    
+    const payload={nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0,foto:fotoFunc};
     if(editandoFunc)funcionarios=funcionarios.map(f=>f.id===editandoFunc?{...f,...payload}:f);
     else funcionarios=[{...payload,id:'demo-f-'+Date.now()},...funcionarios];
     m.textContent='';limparFunc();renderFunc();autoLancarSemanal();$('funcSalvar').disabled=false;return;
    }
    const refFunc=editandoFunc?funcCol.doc(editandoFunc):funcCol.doc();
-   await refFunc.set({nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0});
+   await refFunc.set({nome,tel,pagamento:pagamento||0,descontoFalta:descontoFalta||0,foto:fotoFunc});
    m.textContent='';limparFunc();
   }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
   autoLancarSemanal();$('funcSalvar').disabled=false;
