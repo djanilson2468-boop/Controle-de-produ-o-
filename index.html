@@ -3958,7 +3958,7 @@ function initApp(){
    await refCli.set({nome,tel,modelos,tamanhos:lerTamCli(),foto:fotoCli});
    const atualizados=await propagarNomeCliente(nomeAntigo,nome);
    m.textContent=atualizados>0?`Nome atualizado em ${atualizados} registro(s).`:'';limparCli();
-  }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
+  }catch(e){const r={'permission-denied':'sem permissão para salvar','unauthenticated':'login expirado — saia e entre de novo','unavailable':'sem conexão com o banco de dados','resource-exhausted':'limite do banco atingido','invalid-argument':'dados inválidos','deadline-exceeded':'tempo esgotado'}[(e&&e.code)||'']||((e&&e.code)||'erro desconhecido');m.textContent='Não foi possível salvar: '+r+'. Tente de novo.';console.error('cliSalvar',e)}
   $('cliSalvar').disabled=false;
  };
 
