@@ -1054,6 +1054,11 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
 #topoBusca #menuConfig{position:static;flex:none;width:42px;height:42px}
 #appConteudo:has(#telaLista[hidden]) #topoBusca{display:none}
 #telaLista{padding-top:104px}
+/* Barra de filtro fixa no Financeiro, igual à da aba Ordens (só aparece no Financeiro) */
+#topoBuscaFin{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid var(--line)}
+#topoBuscaFin .dois{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#appConteudo:has(#telaFin[hidden]) #topoBuscaFin{display:none}
+#telaFin{padding-top:calc(64px + env(safe-area-inset-top,0px))}
 #menuConfig svg{width:20px;height:20px}
 #configSheet{position:fixed;inset:0;z-index:36;background:rgba(15,17,30,.52);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center}
 #configSheet[hidden]{display:none}
@@ -1112,6 +1117,9 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
       <button type="button" id="menuConfig" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg></button>
     </div>
     <div class="dois"><select id="fStatus" aria-label="Status"></select><select id="fPeriodo" aria-label="Período"><option value="">Todo o período</option><option value="ano">Neste ano</option><option value="mes">Neste mês</option></select></div>
+  </div>
+  <div id="topoBuscaFin">
+    <div class="dois"><select id="fFinTipo" aria-label="Tipo"><option value="">Todos os tipos</option><option value="entrada">Entrada</option><option value="saida">Saída</option><option value="despesa">Despesa</option></select><select id="fFinPeriodo" aria-label="Período"><option value="">Todo o período</option><option value="semana">Esta semana</option><option value="semanaPassada">Semana passada</option><option value="mes">Neste mês</option><option value="ano">Neste ano</option></select></div>
   </div>
 <nav class="abas" aria-label="Navegação principal">
     <button type="button" id="abaLista" aria-current="true">
@@ -2990,6 +2998,28 @@ function tela(x){
 /* Segunda a sexta: peças e valor produzido em cada dia */
 let semanaRef='';
 const segundaDe=d=>somaDias(d,-((new Date(d+'T12:00:00').getDay()+6)%7));
+/* Filtro da barra fixa do Financeiro: data "AAAA-MM-DD" está no período escolhido? */
+const diaDeMs=ms=>{if(!ms)return '';const d=new Date(ms);return new Date(ms-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+function noPeriodoFin(d){
+ const per=$('fFinPeriodo').value;
+ if(!per)return true;
+ if(!d)return false;
+ if(per==='ano')return d.startsWith(hoje().slice(0,4));
+ if(per==='mes')return d.startsWith(hoje().slice(0,7));
+ const ini=segundaDe(hoje());
+ if(per==='semana')return d>=ini&&d<=somaDias(ini,6);
+ if(per==='semanaPassada')return d>=somaDias(ini,-7)&&d<=somaDias(ini,-1);
+ return true;
+}
+/* Valor recebido de um pedido dentro do período do filtro (pela data de cada pagamento; sem pagamento avulso, usa a data do pedido) */
+function recebidoNoPeriodo(l){
+ if(stv(l)==='Cancelado')return 0;
+ const pags=pagamentosDe(l);
+ if(pags.length)return pags.reduce((a,x)=>a+(noPeriodoFin(diaDeMs(x.em)||diaDe(l))?(Number(x.valor)||0):0),0);
+ if(Array.isArray(l.pagamentos))return 0;
+ if(['Pago','Finalizado'].includes(stv(l))&&noPeriodoFin(diaDe(l)))return totalDe(l);
+ return 0;
+}
 /* Preço da peça: o do pedido ligado ao lançamento; senão, o do modelo no cadastro do cliente */
 function precoRegistro(r){
  const l=r.pedidoId?lotes.find(l=>l.id===r.pedidoId):null;
@@ -3014,13 +3044,14 @@ function renderSemana(){
 function renderFin(){
  renderSemana();
  const q=norm($('finBusca').value);
+ const tipoFin=$('fFinTipo').value,soEntrada=!tipoFin||tipoFin==='entrada',soSaida=!tipoFin||tipoFin==='saida'||tipoFin==='despesa';
  let pendenteEntrada=0,pago=0;
  const porStatus=new Map(STATUS.map(n=>[n,0]));
  const porCliente=new Map();
  lotes.forEach(l=>{
   const v=totalDe(l),st=stv(l);
   porStatus.set(st,(porStatus.get(st)||0)+v);
-  pago+=recebidoDe(l);pendenteEntrada+=faltaDe(l);
+  if(soEntrada){pago+=recebidoNoPeriodo(l);if(noPeriodoFin(diaDe(l)))pendenteEntrada+=faltaDe(l);}
   if(st==='Cancelado')return;
   const k=norm(l.cliente||'');
   const c=porCliente.get(k)||{nome:l.cliente||'(sem cliente)',total:0,aReceber:0,pago:0,pedidos:0};
@@ -3028,7 +3059,7 @@ function renderFin(){
   c.pago+=recebidoDe(l);c.aReceber+=faltaDe(l);
   porCliente.set(k,c);
  });
- const despTotal=despAtivas().reduce((a,d)=>a+(Number(d.valor)||0),0);
+ const despTotal=soSaida?despAtivas().filter(d=>noPeriodoFin(d.data)).reduce((a,d)=>a+(Number(d.valor)||0),0):0;
  $('finPago').textContent=brl(pago);
  $('finEntradasSub').textContent=`+ Pendente: ${brl(pendenteEntrada)}`;
  $('finSaidas').textContent=brl(despTotal);
@@ -4039,6 +4070,7 @@ function initApp(){
 
  /* Financeiro e Recibo */
  $('finBusca').oninput=renderFin;
+ $('fFinTipo').onchange=renderFin;$('fFinPeriodo').onchange=renderFin;
  const compartilharImagem=async()=>{
   if(!blob)return;
   const l=lotes.find(x=>x.id===reciboId);
