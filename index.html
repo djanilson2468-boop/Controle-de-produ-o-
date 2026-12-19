@@ -1576,13 +1576,13 @@ const paraCampo=ms=>{const d=new Date(ms);return new Date(d-d.getTimezoneOffset(
 
 const STATUS_CFG=[
  {nome:'Em Produção',icone:'clock',c1:'#fbbf24',c2:'#d97706'},
- {oculto:true,nome:'Orçamento',icone:'orcamento',c1:'#a78bfa',c2:'#6d28d9'},
+ {nome:'Orçamento',icone:'orcamento',c1:'#a78bfa',c2:'#6d28d9'},
  {nome:'Confirmado',icone:'confirmado',c1:'#2dd4bf',c2:'#0f766e'},
  {nome:'Aguardando Pagamento',icone:'aguardando',c1:'#fb923c',c2:'#c2410c'},
  {nome:'Pago',icone:'pago',c1:'#34d399',c2:'#047857'},
  {nome:'Finalizado',icone:'finalizado',c1:'#818cf8',c2:'#3730a3'},
- {oculto:true,nome:'Cancelado',icone:'cancelado',c1:'#fb7185',c2:'#be123c'},
- {oculto:true,nome:'Em Expedição',icone:'expedicao',c1:'#60a5fa',c2:'#1d4ed8'},
+ {nome:'Cancelado',icone:'cancelado',c1:'#fb7185',c2:'#be123c'},
+ {nome:'Em Expedição',icone:'expedicao',c1:'#60a5fa',c2:'#1d4ed8'},
 ];
 const STATUS=STATUS_CFG.map(x=>x.nome);
 const STATUS_ESCOLHA=STATUS_CFG.filter(x=>!x.oculto).map(x=>x.nome);
@@ -1690,7 +1690,8 @@ const pagamentosDe=l=>l.pagamentos||(l.pagamento?[{...l.pagamento,valor:totalDe(
 const somaPag=l=>cent(pagamentosDe(l).reduce((a,x)=>a+(Number(x.valor)||0),0));
 const recebidoDe=l=>stv(l)==='Cancelado'?0:Array.isArray(l.pagamentos)?somaPag(l):pagamentosDe(l).length?somaPag(l):['Pago','Finalizado'].includes(stv(l))?totalDe(l):0;
 const faltaDe=l=>stv(l)==='Cancelado'?0:Math.max(0,cent(totalDe(l)-recebidoDe(l)));
-const operadorAtual=()=>$('contaNome')?.textContent?.trim()||'Djanilson Aguiar';
+let usuarioLogado=null;
+const operadorAtual=()=>usuarioLogado?.displayName?.trim()||usuarioLogado?.email?.trim()||'Djanilson Aguiar';
 const textoPag=x=>`${x.forma} ${brl(Number(x.valor)||0)} em ${quando(x.em)}`;
 const pedidoPag=()=>lotes.find(x=>x.id===pagtoId);
 const despAtivas=()=>despesas.filter(d=>!d.excluida);
@@ -1707,13 +1708,14 @@ function mesclarListaItens(baseItens,novosItens,modeloFallback='',valorFallback=
   const mod=String(ni.modelo||modeloFallback||'').trim();
   const cor=String(ni.cor||'').trim();
   const val=ni.valor!=null?Number(ni.valor):Number(valorFallback)||0;
-  const existente=res.find(x=>norm(x.modelo)===norm(mod)&&norm(x.cor)===norm(cor));
+  /* Mescla só com o mesmo preço: cada lançamento guarda o preço da época.
+     Antes, mesclar sobrescrevia o preço e reprecificava as peças antigas. */
+  const existente=res.find(x=>norm(x.modelo)===norm(mod)&&norm(x.cor)===norm(cor)&&Math.abs(cent(Number(x.valor)||0)-cent(val))<0.005);
   if(existente){
    TAM.forEach(t=>{
     const add=Number(ni.qtd?.[t])||0;
     if(add)existente.qtd[t]=(Number(existente.qtd[t])||0)+add;
    });
-   if(val>0)existente.valor=val;
   }else{
    res.push({modelo:mod,cor,valor:val,qtd:{...(ni.qtd||{})}});
   }
@@ -2040,7 +2042,7 @@ function sugerir(){
 }
 function previa(){
  sugerir();
- const l=ler(),n=pecas(l),sub=subtotalDe(l),tot=Math.max(0,sub-(l.desconto||0));
+ const l=ler(),n=pecas(l),sub=subtotalDe(l),tot=Math.max(0,sub-descontoDe(l));
  $('previa').textContent=`${n||0} peças · ${brl(tot)}`;
  const av=$('unificaAviso');
  if(!editando&&l.cliente){
@@ -3050,9 +3052,9 @@ function renderFin(){
  const porCliente=new Map();
  lotes.forEach(l=>{
   const v=totalDe(l),st=stv(l);
-  porStatus.set(st,(porStatus.get(st)||0)+v);
   if(soEntrada){pago+=recebidoNoPeriodo(l);if(noPeriodoFin(diaDe(l)))pendenteEntrada+=faltaDe(l);}
   if(st==='Cancelado')return;
+  porStatus.set(st,(porStatus.get(st)||0)+v);
   const k=norm(l.cliente||'');
   const c=porCliente.get(k)||{nome:l.cliente||'(sem cliente)',total:0,aReceber:0,pago:0,pedidos:0};
   c.total+=v;c.pedidos++;
@@ -3462,7 +3464,7 @@ async function autoLancarSemanal(){
    const valor=Math.max(0,pag-nFaltas*descDia);
    const faltaTxt=nFaltas?(Number.isInteger(nFaltas)?`${nFaltas} falta${nFaltas>1?'s':''}`:`${nFaltas} falta(s)`):'';
    const desc=nFaltas?`Pagamento semanal — ${f.nome} (desconto de ${faltaTxt})`:`Pagamento semanal — ${f.nome}`;
-   const existente=despesas.find(d=>d.funcionario===f.nome&&((d.auto&&d.semana===semana)||(d.categoria==='Funcionário'&&d.data>=semana&&d.data<=fim)));
+   const existente=despesas.find(d=>d.funcionario===f.nome&&d.auto&&d.semana===semana);
    if(existente){
     if(existente.excluida||Number(existente.valor)!==valor||existente.descricao!==desc){
      try{await despCol.doc(existente.id).update({valor,descricao:desc,auto:true,semana,excluida:false})}catch(e){console.error('autoLancarSemanal',e)}
@@ -3511,26 +3513,39 @@ function vincularPedidoDemo(cliente,ref,cor,tam,qtd){
  render();
  return id;
 }
-async function registrarProducao(r,cliente,ref){
+/* Lança vários registros de produção de uma só vez, atualizando o pedido UMA vez.
+   Antes, cada tamanho fazia sua própria leitura+gravação do pedido e, como o
+   onSnapshot é assíncrono, os tamanhos anteriores se perdiam (bug 1). */
+async function registrarProducaoLote(lista,cliente,ref){
  const lote=col.firestore.batch();
- let pedidoId=null,estado=null;
+ let pedidoId=null,estado=null,novoPedido=null,modHeader=null,its=null;
  if(cliente&&ref){
   const existente=pedidoAbertoCliente(cliente);
   const preco=precoModelo(cliente,ref);
   if(existente){
    pedidoId=existente.id;estado='atualizado';
-   const its=somarItem(existente,ref,r.cor,r.tam,r.qtd,preco);
+   its=itens(existente);
+   for(const r of lista)its=mesclarListaItens(its,[{modelo:ref,cor:r.cor,valor:preco,qtd:{[r.tam]:r.qtd}}],existente.modelo,existente.valor);
    const mods=[...new Set(its.map(i=>i.modelo).filter(Boolean))];
-   const modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||ref);
+   modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||ref);
    lote.update(col.doc(pedidoId),{modelo:modHeader,itens:its});
   }else{
-   const novo=col.doc();pedidoId=novo.id;estado='criado';
-   lote.set(novo,{cliente,modelo:ref,data:hoje(),valor:preco,itens:[{modelo:ref,cor:r.cor,valor:preco,qtd:{[r.tam]:r.qtd}}],etapa:'Corte',status:'Em Produção',criado:Date.now(),criadoPor:operadorAtual()});
+   const novoDoc=col.doc();pedidoId=novoDoc.id;estado='criado';
+   its=[];
+   for(const r of lista)its=mesclarListaItens(its,[{modelo:ref,cor:r.cor,valor:preco,qtd:{[r.tam]:r.qtd}}],ref,preco);
+   novoPedido={cliente,modelo:ref,data:hoje(),valor:preco,itens:its,etapa:'Corte',status:'Em Produção',criado:Date.now(),criadoPor:operadorAtual()};
+   lote.set(novoDoc,novoPedido);
   }
  }
- lote.set(regCol.doc(),{...r,pedidoId});
+ for(const r of lista)lote.set(regCol.doc(),{...r,pedidoId});
  await lote.commit();
+ /* Espelha no array local para a tela e os próximos lançamentos verem o pedido já atualizado. */
+ if(estado==='atualizado')lotes=lotes.map(x=>x.id===pedidoId?{...x,modelo:modHeader,itens:its}:x);
+ if(estado==='criado')lotes=[{id:pedidoId,...novoPedido},...lotes];
  return estado;
+}
+async function registrarProducao(r,cliente,ref){
+ return registrarProducaoLote([r],cliente,ref);
 }
 function estornoDe(r){
  const temPecas=l=>itens(l).some(i=>(!r.ref||norm(i.modelo||l.modelo||'')===norm(r.ref))&&norm(i.cor||'')===norm(r.cor||'')&&(Number(i.qtd?.[r.tam])||0)>=r.qtd);
@@ -3544,14 +3559,24 @@ function estornoDe(r){
  }
  if(!pedido)return{pedido:null,aviso};
  let its=itens(pedido).map(i=>({...i,qtd:{...i.qtd}}));
- const item=its.find(i=>(!r.ref||norm(i.modelo||pedido.modelo||'')===norm(r.ref))&&norm(i.cor||'')===norm(r.cor||'')&&Number(i.qtd[r.tam])>0);
- if(!item)return{pedido:null,aviso:'Registro excluído. O pedido já não tinha essas peças: confira na aba Ordens.'};
- const antes=Number(item.qtd[r.tam]),resta=Math.max(0,antes-r.qtd);
- if(resta)item.qtd[r.tam]=resta;else delete item.qtd[r.tam];
- if(its.length>1&&!soma(item.qtd))its=its.filter(i=>i!==item);
+ /* Desconta em todos os itens do mesmo modelo+cor (o preço pode dividir o
+    item em mais de um lançamento) até completar a quantidade. */
+ const alvos=its.filter(i=>(!r.ref||norm(i.modelo||pedido.modelo||'')===norm(r.ref))&&norm(i.cor||'')===norm(r.cor||'')&&Number(i.qtd[r.tam])>0);
+ const disponivel=alvos.reduce((a,i)=>a+(Number(i.qtd[r.tam])||0),0);
+ if(!disponivel)return{pedido:null,aviso:'Registro excluído. O pedido já não tinha essas peças: confira na aba Ordens.'};
+ let falta=r.qtd,descontado=0;
+ for(const item of alvos){
+  if(!falta)break;
+  const antes=Number(item.qtd[r.tam]),tira=Math.min(antes,falta);
+  if(tira)item.qtd[r.tam]=antes-tira;
+  if(!item.qtd[r.tam])delete item.qtd[r.tam];
+  falta-=tira;descontado+=tira;
+ }
+ const comPecas=its.filter(i=>soma(i.qtd)>0);
+ if(comPecas.length)its=comPecas;
  const mods=[...new Set(its.map(i=>i.modelo).filter(Boolean))];
  const modHeader=mods.length>1?`${mods[0]} (+${mods.length-1})`:(mods[0]||pedido.modelo);
- aviso=`Registro excluído e ${antes-resta} peça(s) descontada(s) do pedido de ${pedido.cliente}.`;
+ aviso=`Registro excluído e ${descontado} peça(s) descontada(s) do pedido de ${pedido.cliente}.`;
  if(!its.some(i=>soma(i.qtd)))aviso+=' O pedido ficou sem peças; exclua-o na aba Ordens se não for mais usar.';
  return{pedido,modelo:modHeader,itens:its,aviso};
 }
@@ -3668,6 +3693,7 @@ async function inicializarFirebaseEmSegundoPlano(){
   window.firebase.auth().onAuthStateChanged(user=>{
    mostrarFormLogin();
    if(user && !user.isAnonymous && !faltaConfirmar(user)){
+    usuarioLogado=user;
     demoAtivo=false;
     document.body.classList.remove('deslogado');
     $('loginGate').hidden=true;
@@ -3676,6 +3702,7 @@ async function inicializarFirebaseEmSegundoPlano(){
     if($('contaEmail'))$('contaEmail').textContent=user.email||'';
     iniciarAppDados();
    }else{
+    usuarioLogado=null;
     limparListeners();
     document.body.classList.add('deslogado');
     $('appConteudo').hidden=true;
@@ -3923,7 +3950,9 @@ function initApp(){
     renderMaq();return true;
    }
    const estados=new Set();
-   for(const r of novos)estados.add(await registrarProducao(r,cliente,ref));
+   /* Um só lote: o pedido é atualizado uma única vez com todos os tamanhos,
+      senão cada tamanho lia o pedido velho e apagava o anterior (bug 1). */
+   if(novos.length)estados.add(await registrarProducaoLote(novos,cliente,ref));
    let extra='';
    if(cliente&&!ref)extra=' Informe a referência para atualizar o pedido deste cliente.';
    else if(cliente&&ref)extra=estados.has('criado')?` Nova ordem criada para ${cliente}.`:` Ordem única de ${cliente} atualizada.`;
