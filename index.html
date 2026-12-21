@@ -3076,7 +3076,7 @@ function renderFin(){
  const porCliente=new Map();
  lotes.forEach(l=>{
   const v=totalDe(l),st=stv(l);
-  if(soEntrada){pago+=recebidoNoPeriodo(l);if(noPeriodoFin(diaDe(l)))pendenteEntrada+=faltaDe(l);}
+  if(soEntrada){pago+=recebidoNoPeriodo(l);}
   if(st==='Cancelado')return;
   porStatus.set(st,(porStatus.get(st)||0)+v);
   const k=norm(l.cliente||'');
@@ -3086,6 +3086,18 @@ function renderFin(){
   porCliente.set(k,c);
  });
  const despTotal=soSaida?despAtivas().filter(d=>noPeriodoFin(d.data)).reduce((a,d)=>a+(Number(d.valor)||0),0):0;
+ /* Pendente: valor do que foi produzido no período, em pedidos em aberto.
+    Um pedido criado semana passada (o da Bruna, por exemplo) mas com
+    lançamento nesta semana aparece nesta semana, não na da criação. */
+ if(soEntrada){
+  regs.forEach(r=>{
+   if(!noPeriodoFin(r.data))return;
+   const l=r.pedidoId?lotes.find(x=>x.id===r.pedidoId):null;
+   const st=l?stv(l):'';
+   if(st==='Cancelado'||st==='Finalizado')return;
+   pendenteEntrada+=(Number(r.qtd)||0)*precoRegistro(r);
+  });
+ }
  $('finPago').textContent=brl(pago);
  $('finEntradasSub').textContent=`+ Pendente: ${brl(pendenteEntrada)}`;
  $('finSaidas').textContent=brl(despTotal);
