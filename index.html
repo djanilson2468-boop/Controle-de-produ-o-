@@ -1058,7 +1058,7 @@ button.acao-item{background:var(--bg);border-color:var(--line)}
 #topoBuscaFin{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));background:var(--bg);border-bottom:1px solid var(--line)}
 #topoBuscaFin .dois{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #appConteudo:has(#telaFin[hidden]) #topoBuscaFin{display:none}
-#telaFin{padding-top:calc(64px + env(safe-area-inset-top,0px))}
+#telaFin{padding-top:calc(112px + env(safe-area-inset-top,0px))}
 #menuConfig svg{width:20px;height:20px}
 #configSheet{position:fixed;inset:0;z-index:36;background:rgba(15,17,30,.52);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center}
 #configSheet[hidden]{display:none}
@@ -1119,7 +1119,8 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
     <div class="dois"><select id="fStatus" aria-label="Status"></select><select id="fPeriodo" aria-label="Período"><option value="">Todo o período</option><option value="ano">Neste ano</option><option value="mes">Neste mês</option></select></div>
   </div>
   <div id="topoBuscaFin">
-    <div class="dois"><select id="fFinTipo" aria-label="Tipo"><option value="">Todos os tipos</option><option value="entrada">Entrada</option><option value="saida">Saída</option><option value="despesa">Despesa</option></select><select id="fFinPeriodo" aria-label="Período"><option value="">Todo o período</option><option value="semana">Esta semana</option><option value="semanaPassada">Semana passada</option><option value="mes">Neste mês</option><option value="ano">Neste ano</option></select></div>
+    <div class="dois"><select id="fFinTipo" aria-label="Tipo"><option value="">Todos os tipos</option><option value="entrada">Entrada</option><option value="saida">Saída</option><option value="despesa">Despesa</option></select><select id="fFinPeriodo" aria-label="Período"><option value="semana">Semana</option><option value="mes">Mês</option><option value="ano">Ano</option></select></div>
+    <div class="linha"><button type="button" id="fFinPerAnt" aria-label="Período anterior">‹</button><b id="fFinPerTitulo"></b><button type="button" id="fFinPerProx" aria-label="Próximo período">›</button></div>
   </div>
 <nav class="abas" aria-label="Navegação principal">
     <button type="button" id="abaLista" aria-current="true">
@@ -3002,16 +3003,38 @@ let semanaRef='';
 const segundaDe=d=>somaDias(d,-((new Date(d+'T12:00:00').getDay()+6)%7));
 /* Filtro da barra fixa do Financeiro: data "AAAA-MM-DD" está no período escolhido? */
 const diaDeMs=ms=>{if(!ms)return '';const d=new Date(ms);return new Date(ms-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+/* Período do Financeiro: só Semana / Mês / Ano, cada um com escolha (setas ‹ ›) */
+let finSemanaRef='',finMesRef='',finAnoRef='';
+const MESES_PT=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const finSemanaIni=()=>finSemanaRef||segundaDe(hoje());
+const finMesAtual=()=>finMesRef||hoje().slice(0,7);
+const finAnoAtual=()=>finAnoRef||hoje().slice(0,4);
+function tituloPeriodoFin(){
+ const per=$('fFinPeriodo').value;
+ if(per==='mes'){const m=finMesAtual().split('-');return `${MESES_PT[+m[1]-1]} de ${m[0]}`}
+ if(per==='ano')return finAnoAtual();
+ const ini=finSemanaIni(),fim=somaDias(ini,6);
+ return ini.slice(0,4)===fim.slice(0,4)?`${br(ini)} a ${br(fim)}`:`${br(ini)}/${ini.slice(0,4)} a ${br(fim)}/${fim.slice(0,4)}`;
+}
+function passoPeriodoFin(n){
+ const per=$('fFinPeriodo').value;
+ if(per==='ano'){finAnoRef=String(+finAnoAtual()+n);return}
+ if(per==='mes'){
+  const [a,m]=finMesAtual().split('-').map(Number);
+  const d=new Date(a,m-1+n,1);
+  finMesRef=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+  return;
+ }
+ finSemanaRef=somaDias(finSemanaIni(),n*7);
+}
 function noPeriodoFin(d){
  const per=$('fFinPeriodo').value;
  if(!per)return true;
  if(!d)return false;
- if(per==='ano')return d.startsWith(hoje().slice(0,4));
- if(per==='mes')return d.startsWith(hoje().slice(0,7));
- const ini=segundaDe(hoje());
- if(per==='semana')return d>=ini&&d<=somaDias(ini,6);
- if(per==='semanaPassada')return d>=somaDias(ini,-7)&&d<=somaDias(ini,-1);
- return true;
+ if(per==='ano')return d.startsWith(finAnoAtual());
+ if(per==='mes')return d.startsWith(finMesAtual());
+ const ini=finSemanaIni();
+ return d>=ini&&d<=somaDias(ini,6);
 }
 /* Valor recebido de um pedido dentro do período do filtro (pela data de cada pagamento; sem pagamento avulso, usa a data do pedido) */
 function recebidoNoPeriodo(l){
@@ -3045,6 +3068,7 @@ function renderSemana(){
 }
 function renderFin(){
  renderSemana();
+ $('fFinPerTitulo').textContent=tituloPeriodoFin();
  const q=norm($('finBusca').value);
  const tipoFin=$('fFinTipo').value,soEntrada=!tipoFin||tipoFin==='entrada',soSaida=!tipoFin||tipoFin==='saida'||tipoFin==='despesa';
  let pendenteEntrada=0,pago=0;
@@ -4100,6 +4124,8 @@ function initApp(){
  /* Financeiro e Recibo */
  $('finBusca').oninput=renderFin;
  $('fFinTipo').onchange=renderFin;$('fFinPeriodo').onchange=renderFin;
+ $('fFinPerAnt').onclick=()=>{passoPeriodoFin(-1);renderFin()};
+ $('fFinPerProx').onclick=()=>{passoPeriodoFin(1);renderFin()};
  const compartilharImagem=async()=>{
   if(!blob)return;
   const l=lotes.find(x=>x.id===reciboId);
