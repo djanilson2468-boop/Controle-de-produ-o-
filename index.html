@@ -1310,6 +1310,18 @@ body.valores-ocultos .valor-ocultavel{filter:blur(7px);user-select:none}
       <small id="faltaMsg" role="status"></small>
       <div id="listaFalta" style="display:grid;gap:8px;margin-top:6px"></div>
     </section>
+    <section class="box">
+      <h2>Faltas por funcionário</h2>
+      <div id="resumoFaltas" style="display:grid;gap:8px"></div>
+    </section>
+    <section class="box">
+      <h2>Recesso</h2>
+      <small class="mut">Dias em que a loja fica parada: a despesa semanal não é lançada nesses dias.</small>
+      <div class="dois"><label>De<input id="recInicio" type="date"></label><label>Até<input id="recFim" type="date"></label></div>
+      <div class="linha"><button class="pri" id="recSalvar">Registrar recesso</button></div>
+      <small id="recMsg" role="status"></small>
+      <div id="listaRecesso" style="display:grid;gap:8px;margin-top:6px"></div>
+    </section>
   </div>
 
   <div id="telaDesp" hidden>
@@ -1650,6 +1662,7 @@ let maqs=[],maqDoc=null,regCol=null,regs=[],apagReg=null;
 let mqExtras=[],mqTodasCores=false,metas={hora:0,dia:0},metaDoc=null;
 let funcionarios=[],funcCol=null,editandoFunc=null,apagFunc=null;
 let faltas=[],faltaCol=null,apagFalta=null,faltaCarregado=false;
+let recessos=[],recCol=null,apagRec=null,recCarregado=false;
 let despesas=[],despCol=null,apagDesp=null;
 let funcCarregado=false,despCarregado=false,lancando=false,precisaRecalcular=false;
 let pix={},pixDoc=null,reciboId=null,blob=null,versao=0;
@@ -2991,7 +3004,7 @@ function tela(x){
   if(cliSelecionadoNome)renderCliDetalhe();
   else renderCli();
  }
- if(x==='func'){renderFunc();renderFalta()}
+ if(x==='func'){renderFunc();renderFalta();renderRecesso()}
  if(x==='desp')renderDesp();
  if(x==='fin')renderFin();
  try{window.scrollTo(0,0)}catch(e){}
@@ -3502,6 +3515,7 @@ function renderFunc(){
  if(!vis.length)$('listaFunc').replaceChildren(el('p','Nenhum funcionário cadastrado ainda.','mut'));
  $('despFunc').replaceChildren(new Option('—',''),...vis.map(f=>new Option(f.nome,f.nome)));
  $('faltaFunc').replaceChildren(new Option('—',''),...vis.map(f=>new Option(f.nome,f.nome)));
+ renderResumoFaltas();
 }
 
 function renderFalta(){
@@ -3515,6 +3529,41 @@ function renderFalta(){
   d.append(bt);return d;
  }));
  if(!vis.length)$('listaFalta').replaceChildren(el('p','Nenhuma falta registrada ainda.','mut'));
+ renderResumoFaltas();
+}
+
+/* Faltas de um funcionário na semana atual, no mês atual e no ano atual (meio período = 0,5) */
+function resumoFaltasFunc(nome){
+ const semana=inicioSemana(hoje());
+ const fimDt=new Date(semana+'T00:00:00');fimDt.setDate(fimDt.getDate()+6);
+ const fim=fimDt.toISOString().slice(0,10);
+ const mes=hoje().slice(0,7),ano=hoje().slice(0,4);
+ const soma=(pred)=>faltas.filter(x=>x.funcionario===nome&&pred(x.data)).reduce((a,x)=>a+(Number(x.fracao)||1),0);
+ return {semana:soma(d=>d>=semana&&d<=fim),mes:soma(d=>d.slice(0,7)===mes),ano:soma(d=>d.slice(0,4)===ano)};
+}
+function renderResumoFaltas(){
+ const fmt=n=>Number.isInteger(n)?String(n):n.toLocaleString('pt-BR');
+ const vis=funcionarios.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+ $('resumoFaltas').replaceChildren(...vis.map(f=>{
+  const r=resumoFaltasFunc(f.nome);
+  const d=el('div',null,'linha');
+  d.append(el('span',`${f.nome} — Semana: ${fmt(r.semana)} · Mês: ${fmt(r.mes)} · Ano: ${fmt(r.ano)}`));
+  return d;
+ }));
+ if(!vis.length)$('resumoFaltas').replaceChildren(el('p','Nenhum funcionário cadastrado ainda.','mut'));
+}
+
+function renderRecesso(){
+ const vis=recessos.slice().sort((a,b)=>(b.inicio||'').localeCompare(a.inicio||'')||(b.criado||0)-(a.criado||0));
+ $('listaRecesso').replaceChildren(...vis.map(r=>{
+  const d=el('div',null,'linha');
+  const ini=r.inicio?r.inicio.split('-').reverse().join('/'):'',fim=r.fim?r.fim.split('-').reverse().join('/'):'';
+  d.append(el('span',`${ini} a ${fim}`));
+  const bt=el('button',apagRec===r.id?'Confirmar exclusão':'Excluir','del');bt.type='button';
+  bt.onclick=async()=>{if(apagRec!==r.id){apagRec=r.id;renderRecesso();return}apagRec=null;if(demoAtivo||!recCol){recessos=recessos.filter(item=>item.id!==r.id);renderRecesso();autoLancarSemanal();return}try{await recCol.doc(r.id).delete()}catch(e){$('recMsg').textContent='Não foi possível excluir. Tente de novo.'}autoLancarSemanal()};
+  d.append(bt);return d;
+ }));
+ if(!vis.length)$('listaRecesso').replaceChildren(el('p','Nenhum recesso registrado ainda.','mut'));
 }
 
 function renderDesp(){
@@ -3535,24 +3584,50 @@ function renderDesp(){
  if(!$('telaFin').hidden)renderFin();
 }
 
+/* Dias úteis (seg a sex) da semana que caem dentro de um recesso registrado */
+function diasRecessoSemana(semana,fim){
+ let n=0;
+ const d=new Date(semana+'T00:00:00');
+ while(d.toISOString().slice(0,10)<=fim){
+  const dia=d.getDay();
+  if(dia>=1&&dia<=5){
+   const iso=d.toISOString().slice(0,10);
+   if(recessos.some(r=>iso>=(r.inicio||'')&&iso<=(r.fim||'')))n++;
+  }
+  d.setDate(d.getDate()+1);
+ }
+ return n;
+}
+
 async function autoLancarSemanal(){
  if(lancando){precisaRecalcular=true;return}
- if(demoAtivo||!despCol||!funcCarregado||!despCarregado||!faltaCarregado)return;
+ if(demoAtivo||!despCol||!funcCarregado||!despCarregado||!faltaCarregado||!recCarregado)return;
  lancando=true;
  try{
   const semana=inicioSemana(hoje());
   const fimDt=new Date(semana+'T00:00:00');fimDt.setDate(fimDt.getDate()+6);
   const fim=fimDt.toISOString().slice(0,10);
+  const nRecesso=diasRecessoSemana(semana,fim);
   for(const f of funcionarios){
    const pag=Number(f.pagamento)||0;
    if(pag<=0)continue;
    const descDia=Number(f.descontoFalta)||(pag/5);
    const faltasSemana=faltas.filter(x=>x.funcionario===f.nome&&x.data>=semana&&x.data<=fim);
    const nFaltas=faltasSemana.reduce((a,x)=>a+(Number(x.fracao)||1),0);
-   const valor=Math.max(0,pag-nFaltas*descDia);
-   const faltaTxt=nFaltas?(Number.isInteger(nFaltas)?`${nFaltas} falta${nFaltas>1?'s':''}`:`${nFaltas} falta(s)`):'';
-   const desc=nFaltas?`Pagamento semanal — ${f.nome} (desconto de ${faltaTxt})`:`Pagamento semanal — ${f.nome}`;
    const existente=despesas.find(d=>d.funcionario===f.nome&&d.auto&&d.semana===semana);
+   if(nRecesso>=5){
+    // Semana toda parada: a despesa não é lançada; se já existir, marca como excluída.
+    if(existente&&!existente.excluida){
+     try{await despCol.doc(existente.id).update({excluida:true})}catch(e){console.error('autoLancarSemanal',e)}
+    }
+    continue;
+   }
+   const valor=Math.max(0,pag-(nFaltas+nRecesso)*descDia);
+   const faltaTxt=nFaltas?(Number.isInteger(nFaltas)?`${nFaltas} falta${nFaltas>1?'s':''}`:`${nFaltas} falta(s)`):'';
+   const partes=[];
+   if(nFaltas)partes.push(`desconto de ${faltaTxt}`);
+   if(nRecesso)partes.push(`${nRecesso} dia${nRecesso>1?'s':''} de recesso`);
+   const desc=partes.length?`Pagamento semanal — ${f.nome} (${partes.join('; ')})`:`Pagamento semanal — ${f.nome}`;
    if(existente){
     if(existente.excluida||Number(existente.valor)!==valor||existente.descricao!==desc){
      try{await despCol.doc(existente.id).update({valor,descricao:desc,auto:true,semana,excluida:false})}catch(e){console.error('autoLancarSemanal',e)}
@@ -3727,6 +3802,7 @@ function limparListeners(){
  unsubs=[];
  col=cliCol=regCol=maqDoc=metaDoc=funcCol=despCol=faltaCol=pixDoc=null;
  funcCarregado=despCarregado=faltaCarregado=false;
+ recCol=null;recCarregado=false;
 }
 async function recusarAcesso(){
  const email=window.firebase?.auth().currentUser?.email||'Este e-mail';
@@ -3746,6 +3822,7 @@ function iniciarAppDados(){
  funcCol=db.collection('funcionarios');
  despCol=db.collection('despesas');
  faltaCol=db.collection('faltas');
+ recCol=db.collection('recessos');
  pixDoc=db.doc('config/pix');
 
  unsubs.push(
@@ -3756,6 +3833,7 @@ function iniciarAppDados(){
   funcCol.onSnapshot(sn=>{funcionarios=sn.docs.map(d=>({...d.data(),id:d.id}));funcCarregado=true;renderFunc();autoLancarSemanal()},()=>{$('funcMsg').textContent='Não foi possível carregar os funcionários.'}),
   despCol.onSnapshot(sn=>{despesas=sn.docs.map(d=>({...d.data(),id:d.id}));despCarregado=true;renderDesp();autoLancarSemanal()},()=>{$('despMsg').textContent='Não foi possível carregar as despesas.'}),
   faltaCol.onSnapshot(sn=>{faltas=sn.docs.map(d=>({...d.data(),id:d.id}));faltaCarregado=true;renderFalta();autoLancarSemanal()},()=>{$('faltaMsg').textContent='Não foi possível carregar as faltas.'}),
+  recCol.onSnapshot(sn=>{recessos=sn.docs.map(d=>({...d.data(),id:d.id}));recCarregado=true;renderRecesso();autoLancarSemanal()},()=>{$('recMsg').textContent='Não foi possível carregar os recessos.'}),
   pixDoc.onSnapshot(d=>{pix=d.exists?d.data():{};$('pixNome').value=pix.nome||'';$('pixChave').value=pix.chave||'';$('pixCidade').value=pix.cidade||'';montarRecibo()},()=>{$('pmsg').textContent='Não foi possível carregar os dados Pix.'}),
   col.onSnapshot(s=>{lotes=s.docs.map(d=>({...d.data(),id:d.id}));render()},e=>{if(e?.code==='permission-denied')return recusarAcesso();$('aviso').textContent='Não foi possível carregar as ordens.'})
  );
@@ -3817,6 +3895,8 @@ function initApp(){
  $('mqHora').value=String(HORAS_TRABALHO.includes(_hAgora)?_hAgora:(HORAS_TRABALHO.filter(h=>h<_hAgora).pop()??8));
  $('mqDia').value=hoje();
  $('faltaData').value=hoje();
+ $('recInicio').value=hoje();
+ $('recFim').value=hoje();
  $('despData').value=hoje();
  $('data').value=hoje();
  $('fStatus').append(new Option('Todos os status',''),new Option('Todos os pendentes','__pend'),...STATUS_ESCOLHA.map(x=>new Option(x,x)));
@@ -4168,6 +4248,21 @@ function initApp(){
   }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
   autoLancarSemanal();$('faltaSalvar').disabled=false;
  };
+ $('recSalvar').onclick=async()=>{
+  const inicio=String($('recInicio').value||''),fim=String($('recFim').value||''),m=$('recMsg');
+  if(!inicio||!fim)return m.textContent='Escolha as datas de início e fim.';
+  if(fim<inicio)return m.textContent='A data final é antes da inicial.';
+  $('recSalvar').disabled=true;
+  try{
+   if(demoAtivo||!recCol){
+    recessos=[{id:'demo-rc-'+Date.now(),inicio,fim,criado:Date.now()},...recessos];
+    m.textContent='Recesso registrado.';renderRecesso();autoLancarSemanal();$('recSalvar').disabled=false;return;
+   }
+   await recCol.doc().set({inicio,fim,criado:Date.now()});
+   m.textContent='Recesso registrado.';
+  }catch(e){m.textContent='Não foi possível salvar. Tente de novo.'}
+  autoLancarSemanal();$('recSalvar').disabled=false;
+ };
  $('despCat').onchange=()=>{$('despFuncWrap').hidden=$('despCat').value!=='Funcionário'};
  $('despCat').onchange();
  $('despSalvar').onclick=async()=>{
@@ -4438,7 +4533,7 @@ function initApp(){
  });
 
  sugerirClienteModelo();sugerirClienteModeloMq();atualizarGradeTamMq();
- render();renderCli();renderMaq();renderFunc();renderFalta();renderDesp();renderFin();
+ render();renderCli();renderMaq();renderFunc();renderFalta();renderRecesso();renderDesp();renderFin();
  abrirTelaLogin();
  // sem resposta em 12 s, libera o formulário
  setTimeout(()=>{if($('loginGate').classList.contains('verificando')){mostrarFormLogin();$('loginErro').textContent='A conexão está demorando. Verifique a internet e recarregue a página.'}},12000);
