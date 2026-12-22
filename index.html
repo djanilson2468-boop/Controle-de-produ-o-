@@ -3811,8 +3811,10 @@ function initApp(){
  construirGradeTam($('mqGrade'),'mq_q',false,'Adulto');
  construirGradeTam($('cliTamGrade'),'ct',true,'Adulto');
 
- for(let h=5;h<=23;h++)$('mqHora').append(new Option(h+'h',h));
- $('mqHora').value=String(Math.min(23,Math.max(5,new Date().getHours())));
+ const HORAS_TRABALHO=[8,9,10,11,12,14,15,16,17];
+ HORAS_TRABALHO.forEach(h=>$('mqHora').append(new Option(h+'h',h)));
+ const _hAgora=new Date().getHours();
+ $('mqHora').value=String(HORAS_TRABALHO.includes(_hAgora)?_hAgora:(HORAS_TRABALHO.filter(h=>h<_hAgora).pop()??8));
  $('mqDia').value=hoje();
  $('faltaData').value=hoje();
  $('despData').value=hoje();
